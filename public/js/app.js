@@ -2003,6 +2003,7 @@ const handleCommentFormSubmit = async (event) => {
 
     updateCommentCounters(data.comments_count);
     form.reset();
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
     const charCounter = form.querySelector('[data-comment-char]');
     if (charCounter) charCounter.textContent = `0 / ${textarea.getAttribute('maxlength') || '2000'}`;
 
@@ -6568,6 +6569,43 @@ const updateCommunityShareState = (shareId, payload) => {
   });
 };
 
+const bindComposerBehaviour = () => {
+  if (document.documentElement.dataset.composerBound === 'true') return;
+  document.documentElement.dataset.composerBound = 'true';
+
+  const composerOf = (target) => (target instanceof Element ? target.closest('.ad-comment-composer') : null);
+
+  const syncComposer = (composer) => {
+    const field = composer?.querySelector('textarea');
+    if (!field) return;
+    const button = composer.querySelector('button[type="submit"]');
+    const hasText = field.value.trim().length > 0;
+    composer.classList.toggle('is-idle', !hasText);
+    if (button) button.setAttribute('aria-disabled', String(!hasText));
+  };
+
+  document.addEventListener('focusin', (event) => {
+    const composer = composerOf(event.target);
+    if (!composer) return;
+    composer.classList.add('is-open');
+    syncComposer(composer);
+  });
+
+  document.addEventListener('focusout', (event) => {
+    const composer = composerOf(event.target);
+    if (!composer || composer.contains(event.relatedTarget)) return;
+    const field = composer.querySelector('textarea');
+    if (field && !field.value.trim()) composer.classList.remove('is-open');
+  });
+
+  document.addEventListener('input', (event) => {
+    const composer = composerOf(event.target);
+    if (composer) syncComposer(composer);
+  });
+
+  document.querySelectorAll('.ad-comment-composer').forEach((composer) => syncComposer(composer));
+};
+
 const bindCommunityFeed = () => {
   if (document.documentElement.dataset.communityBound === 'true') return;
   document.documentElement.dataset.communityBound = 'true';
@@ -7004,6 +7042,7 @@ const bindShareComments = () => {
 
       updateShareCommentCounters(data.comments_count);
       form.reset();
+      field.dispatchEvent(new Event('input', { bubbles: true }));
       if (isReply) form.hidden = true;
       const counter = document.querySelector('[data-share-comment-char]');
       if (counter && !isReply) counter.textContent = '0 / 2000';
@@ -7453,6 +7492,7 @@ const initPage = () => {
   bindSocialPostMenu();
   bindCommunityFeed();
   bindShareComments();
+  bindComposerBehaviour();
   applyHiddenPosts();
   bindScrollReveal();
 
