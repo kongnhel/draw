@@ -79,7 +79,10 @@
   <div class="social-post-actions community-post-actions" role="group" aria-label="Post actions">
     <div class="community-like-wrap" data-community-reaction>
       <button type="button" class="social-post-action community-like-button<%= share.is_liked ? ' is-active' : '' %>" data-share-like data-share-id="<%= shareId %>" aria-pressed="<%= share.is_liked ? 'true' : 'false' %>" aria-haspopup="menu">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.2-4.6-9.4-9.4A5.4 5.4 0 0 1 12 6.6a5.4 5.4 0 0 1 9.4 4A13.6 13.6 0 0 1 12 20Z" /></svg>
+        <span class="community-like-icon" aria-hidden="true">
+          <span class="community-like-emoji" data-share-like-emoji><%= share.viewer_reaction ? reactionEmojis[share.viewer_reaction] : '' %></span>
+          <svg class="community-like-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.2-4.6-9.4-9.4A5.4 5.4 0 0 1 12 6.6a5.4 5.4 0 0 1 9.4 4A13.6 13.6 0 0 1 12 20Z" /></svg>
+        </span>
         <span data-share-like-label><%= share.is_liked ? 'Reacted' : 'Like' %></span>
         <span class="social-post-count" data-share-like-count><%= share.likes_count %></span>
       </button>

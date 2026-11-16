@@ -1,0 +1,278 @@
+/* ==========================================================================
+   ArtSpace — Mobile artwork details (phones, <= 767px)
+   Compact artwork stage, actions near the top, synced sticky action bar.
+   Desktop and tablet keep the existing layout.
+   ========================================================================== */
+
+.ad-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* ---------- Artwork stage: balanced height, no distortion ---------- */
+
+  .ad-artwork-open {
+    padding: 7px;
+  }
+
+  .ad-artwork-open img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: clamp(240px, 47dvh, 560px);
+    margin: 0 auto;
+    object-fit: contain;
+  }
+
+  .ad-artwork-open:hover img,
+  .ad-artwork-open:focus-visible img {
+    transform: none;
+    box-shadow: 0 10px 26px rgba(41, 40, 36, 0.24);
+  }
+
+  .ad-zoom-hint {
+    right: 10px;
+    bottom: 10px;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    gap: 0;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(41, 40, 36, 0.55);
+    opacity: 1;
+    transform: none;
+  }
+
+  .ad-zoom-hint [data-zoom-label] {
+    display: none;
+  }
+
+  .ad-zoom-hint svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  /* ---------- Page spacing for the sticky bar ---------- */
+
+  body.artwork-body .mobile-bottom-nav {
+    display: none;
+  }
+
+  body.artwork-body .page-shell {
+    padding-bottom: 0;
+  }
+
+  .artwork-detail-page {
+    padding-bottom: calc(86px + env(safe-area-inset-bottom));
+  }
+
+  /* ---------- Info card: actions right under the byline ---------- */
+
+  .ad-info-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ad-info-topline { order: 1; }
+  .ad-title { order: 2; }
+  .ad-byline { order: 3; }
+
+  .ad-reaction-bar {
+    order: 4;
+    margin-top: 16px;
+    padding-top: 14px;
+  }
+
+  .ad-reaction-summary {
+    order: 5;
+    margin-top: 10px;
+  }
+
+  .ad-description-wrap {
+    order: 6;
+    margin-top: 16px;
+  }
+
+  .ad-tags {
+    order: 7;
+    margin-top: 12px;
+  }
+
+  .ad-report-notice { order: 8; }
+  .ad-toolbar-secondary { order: 9; }
+
+  .ad-reaction {
+    min-height: 46px;
+  }
+
+  .ad-reaction-count {
+    font-size: 0.7rem;
+  }
+
+  /* ---------- Description preview ---------- */
+
+  .ad-description.is-clamped {
+    -webkit-line-clamp: 3;
+  }
+
+  .ad-description-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding-right: 8px;
+    font-size: 0.76rem;
+  }
+
+  /* ---------- Tags: comfortable, lighter pills ---------- */
+
+  .ad-tags {
+    gap: 7px;
+  }
+
+  .ad-tag {
+    padding: 3px 11px;
+    font-size: 0.98rem;
+  }
+
+  /* ---------- Panel order: info, artist, stats, related, comments ---------- */
+
+  .ad-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ad-info-card { order: 1; }
+  .ad-artist-card { order: 2; }
+  .ad-stats { order: 3; }
+  .ad-related { order: 4; }
+  .ad-unit--artwork { order: 5; }
+  .ad-comments {
+    order: 6;
+    scroll-margin-top: 12px;
+  }
+
+  /* ---------- Comments ---------- */
+
+  .ad-comment-composer textarea {
+    font-size: 16px;
+  }
+
+  .ad-comment-composer {
+    scroll-margin-top: 12px;
+  }
+
+  .ad-post-btn {
+    min-height: 44px;
+  }
+
+  /* ---------- Sticky action bar ---------- */
+
+  .ad-mobile-bar {
+    position: fixed;
+    z-index: 65;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    border-top: 1px solid var(--ad-line-soft, rgba(255, 255, 255, 0.12));
+    box-shadow: 0 -10px 26px rgba(0, 0, 0, 0.22);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .ad-mobile-bar.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(110%);
+  }
+
+  .ad-mbar-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 50px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+
+  .ad-mbar-btn:active {
+    background: color-mix(in srgb, var(--secondary) 12%, transparent);
+  }
+
+  .ad-mbar-btn.is-active {
+    color: var(--secondary);
+  }
+
+  .ad-mbar-icon {
+    font-size: 1.16rem;
+    line-height: 1;
+  }
+
+  .ad-mbar-svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ad-mbar-btn.is-active .ad-mbar-svg {
+    fill: color-mix(in srgb, var(--secondary) 24%, transparent);
+  }
+
+  .ad-mbar-text {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 5px;
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .ad-mbar-count {
+    color: var(--muted);
+    font-size: 0.58rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+
+  .ad-mbar-btn.is-active .ad-mbar-count {
+    color: var(--secondary);
+  }
+}
+
+@media (max-width: 360px) {
+  .ad-mbar-text {
+    font-size: 0.56rem;
+    gap: 4px;
+  }
+
+  .ad-mbar-count {
+    font-size: 0.54rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ad-mobile-bar {
+    transition: none;
+  }
+}

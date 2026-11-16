@@ -620,7 +620,7 @@
 }
 
 @media (max-width: 640px) {
-  .social-post-action span:not(.social-post-count) {
+  .social-post-action span:not(.social-post-count):not(.community-like-emoji) {
     display: none;
   }
 }

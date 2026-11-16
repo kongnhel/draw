@@ -639,24 +639,38 @@
   }
 
   .asb-content {
-    padding: 18px 16px;
+    padding: 14px 12px;
   }
 
   .asb-head {
-    font-size: 8px;
+    padding-bottom: 7px;
+    font-size: 7px;
   }
 
   .asb-head-khmer {
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .asb-art-frame {
-    margin-top: 10px;
-    padding: 8px;
+    margin-top: 8px;
+    padding: 5px;
+  }
+
+  .asb-caption {
+    gap: 2px;
+    padding-top: 8px;
   }
 
   .asb-caption h2 {
-    font-size: clamp(1.25rem, 6vw, 1.65rem);
+    font-size: clamp(0.95rem, 3.8vw, 1.15rem);
+  }
+
+  .asb-caption p {
+    font-size: 0.7rem;
+  }
+
+  .asb-meta {
+    font-size: 8px;
   }
 
   .asb-content--cover {
@@ -694,8 +708,8 @@
   }
 
   .asb-folio {
-    bottom: 10px;
-    font-size: 0.9rem;
+    bottom: 8px;
+    font-size: 0.85rem;
   }
 }
 
@@ -717,6 +731,27 @@
   .asb-nav {
     min-height: 38px;
     padding: 7px 10px;
+  }
+
+  .asb-content {
+    padding: 12px 10px;
+  }
+
+  .asb-art-frame {
+    margin-top: 6px;
+    padding: 4px;
+  }
+
+  .asb-caption {
+    padding-top: 6px;
+  }
+
+  .asb-caption h2 {
+    font-size: 0.88rem;
+  }
+
+  .asb-caption p {
+    font-size: 0.66rem;
   }
 
   .asb-content--cover {

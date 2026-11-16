@@ -5662,6 +5662,15 @@ const bindArtworkReactions = () => {
     document.dispatchEvent(new CustomEvent('artwork:like-changed', {
       detail: { id: Number(artworkId), liked: Boolean(currentReaction), likes: count, reaction: currentReaction || null }
     }));
+    document.dispatchEvent(new CustomEvent('ad:reaction-state', {
+      detail: {
+        id: Number(artworkId),
+        reaction: currentReaction || '',
+        name: currentReaction ? REACTION_NAMES[currentReaction] : 'Like',
+        emoji: REACTION_EMOJIS[currentReaction || 'like'],
+        count
+      }
+    }));
   };
 
   const closeMenu = () => {
@@ -5704,7 +5713,6 @@ const bindArtworkReactions = () => {
     const choice = event.target instanceof Element ? event.target.closest('[data-reaction-choice]') : null;
     if (!choice) return;
     event.preventDefault();
-
     const reaction = choice.dataset.reactionChoice;
     if (!reaction || !artworkId || choice.dataset.busy === 'true') return;
 
@@ -5743,6 +5751,12 @@ const bindArtworkReactions = () => {
     } finally {
       choice.dataset.busy = 'false';
     }
+  });
+
+  picker.addEventListener('ad:reaction-sync', (event) => {
+    const detail = event.detail || {};
+    if (!detail || Number(detail.id) !== Number(artworkId)) return;
+    applyState(detail.reaction || '', Number(detail.count) || 0, detail.reactions || {});
   });
 
   document.addEventListener('click', (event) => {
@@ -5841,6 +5855,158 @@ const bindArtworkReactions = () => {
   likersDialog?.addEventListener('click', (event) => {
     if (event.target === likersDialog) likersDialog.close();
   });
+};
+
+const bindArtworkMobileBar = () => {
+  const bar = document.querySelector('[data-mobile-bar]');
+  const page = document.querySelector('[data-artwork-detail]');
+  if (!bar || !page || bar.dataset.mobileBound === 'true') return;
+  bar.dataset.mobileBound = 'true';
+
+  const artworkId = Number(page.dataset.artworkId) || 0;
+  const controller = new AbortController();
+  const { signal } = controller;
+  registerPageCleanup(() => controller.abort());
+
+  const likeBtn = bar.querySelector('[data-mbar-like]');
+  const likeEmoji = bar.querySelector('[data-mbar-emoji]');
+  const likeLabel = bar.querySelector('[data-mbar-label]');
+  const commentBtn = bar.querySelector('[data-mbar-comment]');
+  const saveBtn = bar.querySelector('[data-mbar-save]');
+  const saveLabel = bar.querySelector('[data-mbar-save-label]');
+  const shareBtn = bar.querySelector('[data-mbar-share]');
+  const reactionForm = document.querySelector('.ad-reaction-form[data-reaction-form]');
+  const bookmarkForm = page.querySelector('.ad-reaction-form[action$="/bookmark"]');
+  const inlineShare = page.querySelector('[data-share-artwork]');
+
+  const setLikeState = (reaction, name, emoji) => {
+    if (likeEmoji) likeEmoji.textContent = emoji || '👍';
+    if (likeLabel) likeLabel.textContent = name || 'Like';
+    likeBtn?.classList.toggle('is-active', Boolean(reaction));
+    likeBtn?.setAttribute('aria-pressed', String(Boolean(reaction)));
+    likeBtn?.setAttribute('aria-label', reaction ? 'Change or remove your reaction' : 'React to this artwork');
+  };
+
+  const setSaveState = (saved) => {
+    if (!saveBtn) return;
+    saveBtn.classList.toggle('is-active', Boolean(saved));
+    saveBtn.setAttribute('aria-pressed', String(Boolean(saved)));
+    saveBtn.setAttribute('aria-label', saved ? 'Remove from saved artwork' : 'Save this artwork');
+    if (saveLabel) saveLabel.textContent = saved ? 'Saved' : 'Save';
+  };
+
+  let reactionBusy = false;
+  likeBtn?.addEventListener('click', async () => {
+    if (!artworkId || reactionBusy) return;
+    reactionBusy = true;
+    bar.classList.add('is-busy');
+
+    const activeReaction = reactionForm?.dataset.currentReaction || '';
+    const reaction = activeReaction || 'like';
+
+    try {
+      const response = await fetch(`/art/${encodeURIComponent(artworkId)}/like`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          Accept: 'application/json'
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ reaction })
+      });
+
+      if (response.status === 401) {
+        window.location.assign('/login');
+        return;
+      }
+
+      const data = await response.json();
+      if (!response.ok || !data?.ok) {
+        throw new Error(data?.error || 'We could not update that reaction. Please try again.');
+      }
+
+      document.dispatchEvent(new CustomEvent('artwork:like-changed', {
+        detail: { id: artworkId, liked: Boolean(data.reaction), likes: data.likes_count, reaction: data.reaction || null }
+      }));
+      reactionForm?.dispatchEvent(new CustomEvent('ad:reaction-sync', {
+        bubbles: true,
+        detail: {
+          id: artworkId,
+          reaction: data.reaction || '',
+          count: data.likes_count,
+          reactions: data.reactions
+        }
+      }));
+      setLikeState(
+        data.reaction || '',
+        data.reaction ? REACTION_NAMES[data.reaction] : 'Like',
+        REACTION_EMOJIS[data.reaction || 'like']
+      );
+
+      if (typeof showPinToast === 'function') {
+        showPinToast(data.reaction ? `Reacted with ${REACTION_NAMES[data.reaction]}.` : 'Reaction removed.', 'success');
+      }
+    } catch (error) {
+      if (typeof showPinToast === 'function') {
+        showPinToast(error.message || 'We could not update that reaction. Please try again.', 'error');
+      }
+    } finally {
+      reactionBusy = false;
+      bar.classList.remove('is-busy');
+    }
+  }, { signal });
+
+  commentBtn?.addEventListener('click', () => {
+    const section = document.getElementById('ad-comments');
+    if (!section) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    const input = section.querySelector('[data-comment-input]');
+    if (input) {
+      window.setTimeout(() => {
+        try {
+          input.focus({ preventScroll: true });
+        } catch (error) {
+          input.focus();
+        }
+      }, reduceMotion ? 60 : 420);
+    }
+  }, { signal });
+
+  saveBtn?.addEventListener('click', () => {
+    if (!bookmarkForm) return;
+    if (typeof bookmarkForm.requestSubmit === 'function') bookmarkForm.requestSubmit();
+    else bookmarkForm.submit();
+  }, { signal });
+
+  shareBtn?.addEventListener('click', () => {
+    inlineShare?.click();
+  }, { signal });
+
+  document.addEventListener('artwork:bookmark-changed', (event) => {
+    if (Number(event.detail?.id) !== artworkId) return;
+    setSaveState(Boolean(event.detail.saved));
+  }, { signal });
+
+  document.addEventListener('ad:reaction-state', (event) => {
+    const detail = event.detail || {};
+    if (Number(detail.id) !== artworkId) return;
+    setLikeState(detail.reaction || '', detail.name || 'Like', detail.emoji || '👍');
+  }, { signal });
+
+  const isEditable = (node) => node instanceof Element && Boolean(node.closest('input, textarea, select'));
+
+  document.addEventListener('focusin', (event) => {
+    if (isEditable(event.target)) bar.classList.add('is-hidden');
+  }, { signal });
+
+  document.addEventListener('focusout', (event) => {
+    if (!isEditable(event.target)) return;
+    window.setTimeout(() => {
+      if (!isEditable(document.activeElement)) bar.classList.remove('is-hidden');
+    }, 120);
+  }, { signal });
 };
 
 const NOTIFICATION_ACTIONS = {
@@ -6381,6 +6547,8 @@ const updateCommunityShareState = (shareId, payload) => {
       likeButton.setAttribute('aria-pressed', String(Boolean(payload.reaction)));
       const label = post.querySelector('[data-share-like-label]');
       if (label) label.textContent = payload.reaction ? 'Reacted' : 'Like';
+      const emoji = post.querySelector('[data-share-like-emoji]');
+      if (emoji) emoji.textContent = payload.reaction ? (REACTION_EMOJIS[payload.reaction] || '') : '';
     }
 
     const menu = post.querySelector('[data-share-reaction-menu]');
@@ -7278,6 +7446,7 @@ const initPage = () => {
   bindArtworkDetailGallery();
   bindArtworkLightbox();
   bindArtworkReactions();
+  bindArtworkMobileBar();
   bindNotificationBell();
   bindMessagesBadgePolling();
   bindMentionAutocomplete();

@@ -738,7 +738,7 @@ a.ad-tag:hover {
 .ad-report-submit {
   border: 1.5px solid var(--text);
   background: var(--text);
-  color: #fbf8f0;
+  color: var(--bg);
 }
 
 .ad-comment-save:hover,

@@ -529,6 +529,7 @@ const ASSET_VERSION = (() => {
     'public/css/notifications.css',
     'public/css/mobile-bottom-nav.css',
     'public/css/artwork-detail.css',
+    'public/css/artwork-mobile.css',
     'public/css/multi-image.css',
     'public/css/social.css',
     'public/css/community.css',
@@ -1740,6 +1741,7 @@ const CSS_BUNDLE_FILES = [
   'notifications.css',
   'mobile-bottom-nav.css',
   'artwork-detail.css',
+  'artwork-mobile.css',
   'multi-image.css',
   'social.css',
   'community.css',
@@ -2216,6 +2218,9 @@ app.get('/explore', async (req, res, next) => {
       : null;
 
     const mediumCount = categories.filter((category) => category.count > 0).length;
+    const visibleCategories = categories.filter(
+      (category) => category.count > 0 || (activeCategory !== null && category.slug === activeCategory.slug)
+    );
     const spotlightArtwork = (artworks && artworks.length > 0) ? artworks[0] : null;
     const loadedItems = artworks ? artworks.length : 0;
     const pinnedIds = await getPinnedArtworkIds(viewerId);
@@ -2236,7 +2241,7 @@ app.get('/explore', async (req, res, next) => {
       pageTitle: 'ArtSpace | Explore',
       query,
       filter,
-      categories,
+      categories: visibleCategories,
       artworks: artworks || [],
       spotlightArtwork,
       artists,

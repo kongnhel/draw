@@ -13083,7 +13083,7 @@ body.explore-body .explore-main {
   justify-content: center;
   gap: 9px;
   padding: 11px 16px;
-  color: #fbf8f0;
+  color: var(--bg);
   background: var(--text);
   border: 1.5px solid var(--text);
   border-radius: 4px 6px 3px 6px;
@@ -13293,7 +13293,7 @@ body.explore-body .explore-main {
   align-items: center;
   gap: 10px;
   padding: 10px 20px;
-  color: #fbf8f0;
+  color: var(--bg);
   background: var(--text);
   border: 1.5px solid var(--text);
   border-radius: 4px 6px 3px 6px;
@@ -14043,7 +14043,7 @@ a.pf-social:focus-visible { outline: 2px dashed var(--secondary); outline-offset
 .pf-tab:focus-visible { outline: 2px dashed var(--secondary); outline-offset: 2px; }
 
 .pf-tab.is-active {
-  color: #fbf8f0;
+  color: var(--bg);
   background: var(--text);
   border-color: var(--text);
   box-shadow: 2px 3px 0 rgba(41, 40, 36, 0.2);

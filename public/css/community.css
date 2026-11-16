@@ -237,6 +237,20 @@
   fill: currentColor;
 }
 
+.community-like-emoji {
+  display: none;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.community-like-button.is-active .community-like-emoji {
+  display: inline-block;
+}
+
+.community-like-button.is-active .community-like-heart {
+  display: none;
+}
+
 .community-reaction-picker {
   left: 0;
   bottom: calc(100% + 8px);
