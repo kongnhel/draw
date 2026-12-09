@@ -246,6 +246,7 @@ const bindPortfolioCollection = () => {
   const searchInput = collection.querySelector('[data-portfolio-search]');
   const searchClear = collection.querySelector('[data-portfolio-search-clear]');
   const sortButtons = Array.from(collection.querySelectorAll('[data-portfolio-sort]'));
+  const statusButtons = Array.from(collection.querySelectorAll('[data-portfolio-status-filter]'));
   const categoryButtons = Array.from(collection.querySelectorAll('[data-portfolio-category]'));
   const resetButtons = Array.from(collection.querySelectorAll('[data-portfolio-reset]'));
   const statusLabel = collection.querySelector('[data-portfolio-status]');
@@ -253,6 +254,7 @@ const bindPortfolioCollection = () => {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const originalOrder = cards.slice();
   let activeSort = 'all';
+  let activeStatus = 'all';
   let activeCategory = 'all';
   let filterTimer = null;
 
@@ -271,14 +273,22 @@ const bindPortfolioCollection = () => {
     const visibleCards = cards.filter((card) => {
       const matchesCategory = activeCategory === 'all'
         || normalize(card.dataset.category) === activeCategory;
+      const matchesStatus = activeStatus === 'all'
+        || (activeStatus === 'published' && card.dataset.status === 'published')
+        || (activeStatus === 'draft' && card.dataset.status === 'draft')
+        || (activeStatus === 'private' && card.dataset.status === 'private');
       const searchText = normalize(`${card.dataset.title} ${card.dataset.tags} ${card.dataset.category} ${card.dataset.artist}`);
-      return matchesCategory && (!term || searchText.includes(term));
+      return matchesStatus && matchesCategory && (!term || searchText.includes(term));
     });
 
     if (activeSort === 'popular') {
       visibleCards.sort((a, b) => Number(b.dataset.likes || 0) - Number(a.dataset.likes || 0));
-    } else if (activeSort === 'recent') {
+    } else if (activeSort === 'views') {
+      visibleCards.sort((a, b) => Number(b.dataset.views || 0) - Number(a.dataset.views || 0));
+    } else if (activeSort === 'newest' || activeSort === 'recent') {
       visibleCards.sort((a, b) => Number(b.dataset.created || 0) - Number(a.dataset.created || 0));
+    } else if (activeSort === 'oldest') {
+      visibleCards.sort((a, b) => Number(a.dataset.created || 0) - Number(b.dataset.created || 0));
     } else {
       visibleCards.sort((a, b) => originalOrder.indexOf(a) - originalOrder.indexOf(b));
     }
@@ -296,7 +306,7 @@ const bindPortfolioCollection = () => {
 
     if (noResults) noResults.hidden = visibleCards.length !== 0;
 
-    const hasActiveFilters = Boolean(term) || activeCategory !== 'all';
+    const hasActiveFilters = Boolean(term) || activeCategory !== 'all' || activeStatus !== 'all';
     resetButtons.forEach((button) => {
       button.hidden = !hasActiveFilters;
     });
@@ -314,9 +324,11 @@ const bindPortfolioCollection = () => {
 
   const resetFilters = () => {
     activeSort = 'all';
+    activeStatus = 'all';
     activeCategory = 'all';
     if (searchInput) searchInput.value = '';
     setPressed(sortButtons, sortButtons.find((button) => button.dataset.portfolioSort === 'all'));
+    setPressed(statusButtons, statusButtons.find((button) => button.dataset.portfolioStatusFilter === 'all'));
     setPressed(categoryButtons, categoryButtons.find((button) => button.dataset.portfolioCategory === 'all'));
     applyFilters();
   };
@@ -325,6 +337,14 @@ const bindPortfolioCollection = () => {
     button.addEventListener('click', () => {
       activeSort = button.dataset.portfolioSort || 'all';
       setPressed(sortButtons, button);
+      applyFilters();
+    });
+  });
+
+  statusButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      activeStatus = button.dataset.portfolioStatusFilter || 'all';
+      setPressed(statusButtons, button);
       applyFilters();
     });
   });
@@ -413,6 +433,8 @@ const bindArtworkEditForm = () => {
   const unsavedMessage = page.dataset.aeUnsavedMessage || 'You have unsaved changes. Leave without saving?';
   const savingLabel = page.dataset.aeSavingLabel || 'Saving…';
   const successLabel = page.dataset.aeSuccessLabel || 'Saved. Returning to artwork…';
+  const successArtworkLabel = page.dataset.aeSuccessArtworkLabel || successLabel;
+  const successCollectionLabel = page.dataset.aeSuccessCollectionLabel || successLabel;
   const savedLabel = page.dataset.aeSavedLabel || 'Saved';
   const errorLabel = page.dataset.aeErrorLabel || 'We could not save your changes. Please try again.';
 
@@ -863,7 +885,12 @@ const bindArtworkEditForm = () => {
         throw new Error(payload?.error || errorLabel);
       }
 
-      setStatus(successLabel, 'success');
+      setStatus(
+        payload.artworkUrl && /^\/art\/\d+$/.test(payload.artworkUrl)
+          ? successArtworkLabel
+          : successCollectionLabel,
+        'success'
+      );
       if (saveLabel) saveLabel.textContent = savedLabel;
       window.setTimeout(() => {
         window.location.assign(payload.artworkUrl || `/art/${form.dataset.artworkId || ''}`);

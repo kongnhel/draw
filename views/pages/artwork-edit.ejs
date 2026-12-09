@@ -5,23 +5,33 @@
   const selectedCategory = categories.find((category) => String(category.id) === String(artwork.category_id));
   const categoryLabel = selectedCategory ? selectedCategory.name : 'Artwork';
   const isDraft = Number(artwork.is_published) === 0;
-  const visibilityLabel = isDraft ? 'Draft' : (artwork.visibility === 'private' ? 'Private' : 'Public');
+  const visibilityLabel = isDraft
+    ? 'Draft'
+    : artwork.visibility === 'private'
+      ? 'Private'
+      : artwork.visibility === 'unlisted' ? 'Unlisted' : 'Public';
   const previewImage = artwork.image_url || artwork.thumbnail_url || '/images/default-artwork.svg';
   const titleLength = String(artwork.title || '').length;
   const descriptionLength = String(artwork.description || '').length;
   const deleteRedirect = `/profile/${encodeURIComponent(currentUser.username)}?tab=artworks&deleted=1`;
+  const canViewPublicPage = artwork.visibility === 'public' && Number(artwork.is_published) === 1 && artwork.status === 'active';
+  const returnUrl = canViewPublicPage
+    ? `/art/${artwork.id}`
+    : `/profile/${encodeURIComponent(currentUser.username)}?tab=artworks`;
 %>
 
 <div class="ae-page ae-page--compact"
   data-ae-unsaved-message="<%= typeof t === 'function' ? t('You have unsaved changes. Leave without saving?') : 'You have unsaved changes. Leave without saving?' %>"
   data-ae-saving-label="<%= typeof t === 'function' ? t('Saving…') : 'Saving…' %>"
-  data-ae-success-label="<%= typeof t === 'function' ? t('Saved. Returning to artwork…') : 'Saved. Returning to artwork…' %>"
+  data-ae-success-label="<%= typeof t === 'function' ? t('Saved.') : 'Saved.' %>"
+  data-ae-success-artwork-label="<%= typeof t === 'function' ? t('Saved. Returning to artwork…') : 'Saved. Returning to artwork…' %>"
+  data-ae-success-collection-label="<%= typeof t === 'function' ? t('Saved. Returning to collection…') : 'Saved. Returning to collection…' %>"
   data-ae-error-label="<%= typeof t === 'function' ? t('We could not save your changes. Please try again.') : 'We could not save your changes. Please try again.' %>"
   data-ae-saved-label="<%= typeof t === 'function' ? t('Saved') : 'Saved' %>">
   <div class="ae-topbar">
-    <a class="ae-back-link" href="/art/<%= artwork.id %>">
+    <a class="ae-back-link" href="<%= returnUrl %>">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-      <span>Back to artwork</span>
+      <span><%= canViewPublicPage ? 'Back to artwork' : 'Back to collection' %></span>
     </a>
     <span class="ae-page-code">PAGE A-<%= pageNumber %></span>
   </div>
@@ -147,14 +157,51 @@
             </div>
         </div>
 
+        <div class="ae-rule" aria-hidden="true"></div>
+
+        <div class="ae-section">
+          <div class="ae-section-head">
+            <span class="ae-step">04</span>
+            <div>
+              <p class="ae-section-kicker">Its audience</p>
+              <h2>Visibility &amp; publication</h2>
+            </div>
+          </div>
+
+          <div class="ae-field">
+            <label for="visibility">Who can see this page?</label>
+            <span class="ae-select-wrap">
+              <select id="visibility" name="visibility">
+                <option value="public" <%= artwork.visibility === 'public' ? 'selected' : '' %>>Public</option>
+                <option value="private" <%= artwork.visibility === 'private' ? 'selected' : '' %>>Private</option>
+                <option value="unlisted" <%= artwork.visibility === 'unlisted' ? 'selected' : '' %>>Unlisted</option>
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+            </span>
+            <p class="ae-hint">Private and unlisted pages stay out of the public gallery.</p>
+          </div>
+
+          <div class="ae-field">
+            <label for="is_published">Publication status</label>
+            <span class="ae-select-wrap">
+              <select id="is_published" name="is_published">
+                <option value="1" <%= Number(artwork.is_published) === 1 ? 'selected' : '' %>>Published</option>
+                <option value="0" <%= Number(artwork.is_published) === 0 ? 'selected' : '' %>>Draft</option>
+              </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" /></svg>
+            </span>
+            <p class="ae-hint">Drafts are saved to your collection and can be published later.</p>
+          </div>
+        </div>
+
         <div class="ae-actions">
           <button type="submit" class="ae-save" data-ae-save>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 18.5 1.3-4.3L17 3.5c.9-.9 2.2-.9 3.1 0s.9 2.2 0 3.1L9.4 17.3 5 18.5Z" /><path d="m16.2 4.3 3.4 3.4M5 18.5l3.1-.9" /></svg>
             <span data-ae-save-label>Save changes</span>
             <span class="ae-save-spinner" aria-hidden="true"></span>
           </button>
-          <a class="ae-cancel" href="/art/<%= artwork.id %>">Cancel</a>
-          <span class="ae-save-note">The public artwork page updates as soon as you save.</span>
+          <a class="ae-cancel" href="<%= returnUrl %>">Cancel</a>
+          <span class="ae-save-note">Your artwork details and publication settings update when you save.</span>
           <p class="ae-save-status" data-ae-save-status role="status" aria-live="polite" hidden></p>
         </div>
       </form>
@@ -191,8 +238,8 @@
         </ul>
       </section>
 
-      <a class="ae-view-link" href="/art/<%= artwork.id %>">
-        <span>View artwork</span>
+      <a class="ae-view-link" href="<%= returnUrl %>">
+        <span><%= canViewPublicPage ? 'View artwork' : 'Back to collection' %></span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
       </a>
 

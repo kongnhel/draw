@@ -146,7 +146,6 @@
   .ad-artist-card { order: 2; }
   .ad-stats { order: 3; }
   .ad-related { order: 4; }
-  .ad-unit--artwork { order: 5; }
   .ad-comments {
     order: 6;
     scroll-margin-top: 12px;

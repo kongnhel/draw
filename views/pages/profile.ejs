@@ -4,6 +4,7 @@
   const memberSince = typeof memberSinceLabel !== 'undefined' ? memberSinceLabel : '';
   const canFollow = isAuthenticated && currentUser.id !== profileUser.id;
   const isOwner = isAuthenticated && currentUser.id === profileUser.id;
+  const isOwnerCollection = isOwner && activeTab === 'artworks';
   const latest = artworks[0] || null;
   const profileUrl = '/profile/' + profileUser.username;
   const numeral = (v) => Number(v || 0).toLocaleString('en-US');
@@ -19,7 +20,9 @@
         : activeTab === 'pinned'
           ? pinnedItems
           : artworks;
-  const portfolioCount = activeTab === 'artworks' ? stats.totalArtworks : (activeTab === 'shared' ? sharedCount : portfolioItems.length);
+  const portfolioCount = isOwnerCollection && collectionStats
+    ? collectionStats.totalArtworks
+    : activeTab === 'artworks' ? stats.totalArtworks : (activeTab === 'shared' ? sharedCount : portfolioItems.length);
   const categoryMap = new Map();
   portfolioItems.forEach((artwork) => {
     const name = (artwork.category_name || 'Uncategorised').trim();
@@ -103,7 +106,7 @@
             : 'When this artist shares a new drawing, it will appear here.';
 %>
 
-<div class="pf-page">
+<div class="pf-page <%= isOwnerCollection ? 'pf-page--collection' : '' %>">
 
   <% if (typeof deletedNotice !== 'undefined' && deletedNotice && isOwner) { %>
     <div class="pf-flash" role="status" data-profile-flash>
@@ -197,6 +200,7 @@
     <!-- ============ Main column ============ -->
     <div class="pf-main">
 
+      <% if (!isOwnerCollection) { %>
       <section class="pf-card pf-about" aria-labelledby="pf-about-heading">
         <div class="pf-card-head">
           <h2 id="pf-about-heading">About the artist</h2>
@@ -255,8 +259,9 @@
           <% } %>
         </div>
       </section>
+      <% } %>
 
-      <section class="pf-portfolio pf-collection" aria-labelledby="pf-portfolio-heading" data-portfolio>
+      <section class="pf-portfolio pf-collection <%= isOwnerCollection ? 'pf-collection--manage' : '' %>" aria-labelledby="pf-portfolio-heading" data-portfolio<% if (isOwnerCollection) { %> data-owner-collection<% } %>>
         <svg class="pf-collection-doodle" viewBox="0 0 160 160" aria-hidden="true">
           <path d="M31 111c18-25 38-51 64-77M89 51c8-7 16-10 23-9 8 2 9 12 2 21-9 13-23 18-35 22" />
           <path d="M23 128c17-2 33 0 49 5M112 112c9-5 19-7 29-5" />
@@ -265,28 +270,45 @@
 
         <div class="pf-collection-head">
           <div class="pf-collection-heading">
-            <span class="pf-collection-kicker"><%= collectionKicker %> <i>/</i> <span><%= collectionCountLabel %></span></span>
+            <span class="pf-collection-kicker"><%= isOwnerCollection ? 'Artist workspace' : collectionKicker %> <i>/</i> <span><%= collectionCountLabel %></span></span>
             <div class="pf-collection-title-wrap">
-              <h2 id="pf-portfolio-heading"><%= collectionTitle %></h2>
+              <h2 id="pf-portfolio-heading"><%= isOwnerCollection ? 'My Art Collection' : collectionTitle %></h2>
               <svg class="pf-collection-underline" viewBox="0 0 260 18" preserveAspectRatio="none" aria-hidden="true">
                 <path d="M4 12c44-7 94-8 142-5 37 2 73 5 110 2" />
                 <path d="M28 15c60-4 120-4 180-1" />
               </svg>
             </div>
-            <p class="pf-collection-blurb"><%= collectionBlurb %></p>
+            <p class="pf-collection-blurb"><%= isOwnerCollection ? 'Manage, organize, and showcase your creative journey.' : collectionBlurb %></p>
           </div>
 
-          <div class="pf-collection-count" aria-label="<%= portfolioCount %> works in this collection">
-            <span class="pf-collection-pin" aria-hidden="true"></span>
-            <strong><%= numeral(portfolioCount) %></strong>
-            <span><%= portfolioCount === 1 ? 'piece' : 'pieces' %><br /><%= activeTab === 'artworks' ? 'in the collection' : 'in this set' %></span>
-          </div>
+          <% if (isOwnerCollection && collectionStats) { %>
+            <a class="pf-collection-create" href="/upload">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              <span>Create Artwork</span>
+            </a>
+          <% } else { %>
+            <div class="pf-collection-count" aria-label="<%= portfolioCount %> works in this collection">
+              <span class="pf-collection-pin" aria-hidden="true"></span>
+              <strong><%= numeral(portfolioCount) %></strong>
+              <span><%= portfolioCount === 1 ? 'piece' : 'pieces' %><br /><%= activeTab === 'artworks' ? 'in the collection' : 'in this set' %></span>
+            </div>
+          <% } %>
         </div>
+
+        <% if (isOwnerCollection && collectionStats) { %>
+          <dl class="pf-collection-stats" aria-label="Collection statistics">
+            <div><dt>Total Artworks</dt><dd><%= numeral(collectionStats.totalArtworks) %></dd></div>
+            <div><dt>Published Artworks</dt><dd><%= numeral(collectionStats.publishedArtworks) %></dd></div>
+            <div><dt>Draft Artworks</dt><dd><%= numeral(collectionStats.draftArtworks) %></dd></div>
+            <div><dt>Total Likes</dt><dd><%= numeral(collectionStats.totalLikes) %></dd></div>
+            <div><dt>Total Views</dt><dd><%= numeral(collectionStats.totalViews) %></dd></div>
+          </dl>
+        <% } %>
 
         <div class="pf-collection-nav">
           <div class="pf-collection-bar">
             <nav class="pf-tabs" aria-label="Portfolio collections">
-              <a class="pf-tab <%= activeTab === 'artworks' ? 'is-active' : '' %>" href="/profile/<%= profileUser.username %>?tab=artworks" aria-current="<%= activeTab === 'artworks' ? 'page' : 'false' %>">Artworks <sup><%= numeral(stats.totalArtworks) %></sup></a>
+              <a class="pf-tab <%= activeTab === 'artworks' ? 'is-active' : '' %>" href="/profile/<%= profileUser.username %>?tab=artworks" aria-current="<%= activeTab === 'artworks' ? 'page' : 'false' %>">Artworks <sup><%= numeral(isOwnerCollection && collectionStats ? collectionStats.totalArtworks : stats.totalArtworks) %></sup></a>
               <a class="pf-tab <%= activeTab === 'shared' ? 'is-active' : '' %>" href="/profile/<%= profileUser.username %>?tab=shared" aria-current="<%= activeTab === 'shared' ? 'page' : 'false' %>">Shared <sup><%= numeral(sharedCount) %></sup></a>
               <a class="pf-tab <%= activeTab === 'liked' ? 'is-active' : '' %>" href="/profile/<%= profileUser.username %>?tab=liked" aria-current="<%= activeTab === 'liked' ? 'page' : 'false' %>">Liked <sup><%= numeral(likedArtworks.length) %></sup></a>
               <% if (isOwner) { %>
@@ -295,12 +317,36 @@
               <% } %>
             </nav>
 
-            <% if (portfolioItems.length) { %>
+            <% if (isOwnerCollection && portfolioItems.length) { %>
+              <div class="pf-collection-status-filters" role="group" aria-label="Filter by publication status">
+                <button type="button" class="pf-status-filter is-active" data-portfolio-status-filter="all" aria-pressed="true">All Artworks</button>
+                <button type="button" class="pf-status-filter" data-portfolio-status-filter="published" aria-pressed="false">Published</button>
+                <button type="button" class="pf-status-filter" data-portfolio-status-filter="draft" aria-pressed="false">Drafts</button>
+                <button type="button" class="pf-status-filter" data-portfolio-status-filter="private" aria-pressed="false">Private</button>
+              </div>
+            <% } %>
+
+              <% if (portfolioItems.length) { %>
               <div class="pf-collection-tools">
+                <div class="pf-collection-view" role="group" aria-label="Show the collection as list or book" data-collection-view data-profile-username="<%= profileUser.username %>" data-profile-tab="<%= activeTab %>">
+                  <button type="button" class="pf-view-toggle is-active" data-collection-view-toggle="list" aria-pressed="true">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" /></svg>
+                    <span>List</span>
+                  </button>
+                  <button type="button" class="pf-view-toggle" data-collection-view-toggle="book" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.3C10.5 4.9 8.3 4.4 5 4.5v13.4c3.3-.1 5.5.4 7 1.8 1.5-1.4 3.7-1.9 7-1.8V4.5c-3.3-.1-5.5.4-7 1.8Z" /><path d="M12 6.3v13.4" /></svg>
+                    <span>Book</span>
+                  </button>
+                </div>
+
                 <div class="pf-collection-sort" role="group" aria-label="Sort artworks">
                   <button type="button" class="pf-sort-button is-active" data-portfolio-sort="all" aria-pressed="true">All artwork</button>
-                  <button type="button" class="pf-sort-button" data-portfolio-sort="recent" aria-pressed="false">Recent</button>
+                  <button type="button" class="pf-sort-button" data-portfolio-sort="newest" aria-pressed="false">Newest</button>
+                  <button type="button" class="pf-sort-button" data-portfolio-sort="oldest" aria-pressed="false">Oldest</button>
                   <button type="button" class="pf-sort-button" data-portfolio-sort="popular" aria-pressed="false">Most liked</button>
+                  <% if (isOwnerCollection) { %>
+                    <button type="button" class="pf-sort-button" data-portfolio-sort="views" aria-pressed="false">Most viewed</button>
+                  <% } %>
                 </div>
 
                 <label class="pf-collection-search">
@@ -354,6 +400,35 @@
             <p>Try another medium, or clear the search to see the whole collection.</p>
             <button type="button" class="pf-collection-cta" data-portfolio-reset>Clear filters</button>
           </div>
+
+          <div class="pf-collection-book" data-collection-book hidden data-book-owner="<%= profileUser.display_name %>" data-book-show-artist="<%= activeTab === 'artworks' ? 'false' : 'true' %>" data-i18n-skip>
+            <div class="pfb-shelf">
+              <div class="asb-root pfb-root">
+                <div class="asb-shell">
+                  <div class="asb-stage">
+                    <div class="asb-book" data-collection-book-stage tabindex="0" role="region" aria-roledescription="book" aria-label="Collection sketchbook. Use the left and right arrow keys to turn pages.">
+                      <div class="asb-spine" aria-hidden="true"></div>
+                    </div>
+                  </div>
+
+                  <div class="pfb-controls">
+                    <button type="button" class="asb-nav" data-collection-book-prev aria-label="Previous page">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                    </button>
+                    <div class="pfb-progress-wrap">
+                      <span class="pfb-counter" data-collection-book-counter aria-live="polite">01 / 01</span>
+                      <span class="asb-progress" aria-hidden="true"><span data-collection-book-progress></span></span>
+                    </div>
+                    <button type="button" class="asb-nav" data-collection-book-next aria-label="Next page">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                    </button>
+                  </div>
+
+                  <p class="pfb-hint">Swipe · drag a page corner · click a page edge · ← → on keyboard</p>
+                </div>
+              </div>
+            </div>
+          </div>
         <% } else { %>
           <div class="pf-collection-empty pf-collection-empty--blank">
             <svg class="pf-collection-empty-art" viewBox="0 0 220 160" aria-hidden="true">
@@ -386,6 +461,7 @@
     </div>
 
     <!-- ============ Sidebar ============ -->
+    <% if (!isOwnerCollection) { %>
     <aside class="pf-side">
 
       <section class="pf-card pf-specimen" aria-label="Artist card">
@@ -442,9 +518,11 @@
       </section>
 
     </aside>
+    <% } %>
   </div>
 
-  <%- include('../partials/ad-unit', { slot: adsenseSlots.profile, className: 'ad-unit--profile' }) %>
 </div>
+
+<script src="/js/profile-book.js?v=<%= assetVersion %>" defer></script>
 
 <%- include('../partials/footer') %>

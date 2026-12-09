@@ -12,6 +12,22 @@
   const loadingMode = typeof eager !== 'undefined' && eager ? 'eager' : 'lazy';
   const cardOwned = typeof currentUser !== 'undefined' && currentUser && artwork.username === currentUser.username;
   const cardPinned = typeof pinnedIds !== 'undefined' && pinnedIds && pinnedIds.has(Number(artwork.id));
+  const artworkVisibility = artwork.visibility || 'public';
+  const artworkStatus = artwork.status || 'active';
+  const isDraft = artwork.is_published !== undefined && Number(artwork.is_published) === 0;
+  const isPublicArtwork = artworkVisibility === 'public' && !isDraft && artworkStatus === 'active';
+  const cardStatus = isDraft
+    ? 'draft'
+    : artworkStatus !== 'active'
+      ? 'hidden'
+      : artworkVisibility !== 'public' ? 'private' : 'published';
+  const cardStatusLabel = cardStatus === 'draft'
+    ? 'Draft'
+    : cardStatus === 'private'
+      ? (artworkVisibility === 'unlisted' ? 'Unlisted' : 'Private')
+      : cardStatus === 'hidden' ? 'Hidden' : 'Published';
+  const artworkHref = cardOwned && !isPublicArtwork ? `/art/${artwork.id}/edit` : `/art/${artwork.id}`;
+  const viewsCount = cardOwned ? Number(artwork.views || artwork.views_count || 0) : 0;
 %>
 <article
   class="pf-art-card"
@@ -22,10 +38,16 @@
   data-category="<%= categoryLabel %>"
   data-artist="<%= artistName %>"
   data-likes="<%= likesCount %>"
+  data-views="<%= viewsCount %>"
   data-created="<%= createdTime %>"
+  data-status="<%= cardStatus %>"
+  data-visibility="<%= artworkVisibility %>"
 >
   <span class="pf-art-tape" aria-hidden="true"></span>
   <% if (cardOwned) { %>
+    <span class="pf-art-status pf-art-status--<%= cardStatus %>"><%= cardStatusLabel %></span>
+  <% } %>
+  <% if (cardOwned && isPublicArtwork) { %>
     <button type="button" class="pf-art-pin<%= cardPinned ? ' is-pinned' : '' %>" data-pin-toggle data-artwork-id="<%= artwork.id %>" data-pinned="<%= cardPinned ? 'true' : 'false' %>" aria-pressed="<%= cardPinned ? 'true' : 'false' %>" title="<%= cardPinned ? 'Unpin from homepage' : 'Pin to homepage' %>">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-.8 4.6 3 3.1v2.1H6.8v-2.1l3-3.1L9 4Z" /><path d="M12 14v6" /></svg>
       <span data-pin-label><%= cardPinned ? 'Pinned' : 'Pin' %></span>
@@ -36,7 +58,7 @@
     </span>
   <% } %>
 
-  <a class="pf-art-image" href="/art/<%= artwork.id %>" aria-label="Open <%= artwork.title %>">
+  <a class="pf-art-image" href="<%= artworkHref %>" aria-label="Open <%= artwork.title %>">
     <%
       const cardSrc = imageTools.cardSrc(artwork, 480);
       const cardSrcset = imageTools.cardSrcset(artwork, [320, 480, 640, 800]);
@@ -58,7 +80,7 @@
       <time datetime="<%= createdIso %>"><%= dateLabel %></time>
     </div>
 
-    <h3 data-i18n-skip><a href="/art/<%= artwork.id %>"><%= artwork.title %></a></h3>
+    <h3 data-i18n-skip><a href="<%= artworkHref %>"><%= artwork.title %></a></h3>
 
     <% if (withArtist) { %>
       <a class="pf-art-artist" href="/profile/<%= artwork.username %>">
@@ -73,9 +95,33 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.2-4.6-9.4-9.4A5.4 5.4 0 0 1 12 6.6a5.4 5.4 0 0 1 9.4 4A13.6 13.6 0 0 1 12 20Z" /></svg>
           <span data-portfolio-likes><%= likesCount %></span>
         </span>
+        <span class="pf-art-stat" title="<%= viewsCount %> views">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>
+          <span><%= viewsCount %></span>
+        </span>
       </div>
 
       <div class="pf-art-actions">
+        <% if (cardOwned && isPublicArtwork) { %>
+          <button
+            type="button"
+            class="pf-art-action pf-art-share"
+            data-share-artwork
+            data-share-id="<%= artwork.id %>"
+            data-share-title="<%= artwork.title %>"
+            data-share-text="<%= artwork.title %> on ArtSpace"
+            data-share-url="/art/<%= artwork.id %>"
+            data-share-image="<%= artwork.thumbnail_url || artwork.image_url %>"
+            data-share-artist="<%= artistName %>"
+            data-share-category="<%= categoryLabel %>"
+            aria-label="Share <%= artwork.title %>"
+            title="Share artwork"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.4" /><circle cx="17.5" cy="5.5" r="2.4" /><circle cx="17.5" cy="18.5" r="2.4" /><path d="M8.3 10.9l7-4.2M8.3 13.1l7 4.2" /></svg>
+            <span data-share-label>Share</span>
+          </button>
+        <% } %>
+        <% if (isPublicArtwork) { %>
         <form method="POST" action="/art/<%= artwork.id %>/like" class="pf-art-action-form">
           <input type="hidden" name="reaction" value="like" />
           <button
@@ -102,8 +148,9 @@
             <span data-action-label><%= artwork.is_bookmarked ? 'Saved' : 'Save' %></span>
           </button>
         </form>
+        <% } %>
 
-        <a class="pf-art-open" href="/art/<%= artwork.id %>" aria-label="Open <%= artwork.title %>" title="Open artwork">
+        <a class="pf-art-open" href="<%= artworkHref %>" aria-label="Open <%= artwork.title %>" title="Open artwork">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M9 5h10v10" /></svg>
         </a>
       </div>

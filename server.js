@@ -41,19 +41,6 @@ if (process.env.IMAGEKIT_PUBLIC_KEY && process.env.IMAGEKIT_PRIVATE_KEY && proce
 
 // Determine environment and set upload directories
 const IS_VERCEL = process.env.VERCEL === '1';
-const ADSENSE_CLIENT = 'ca-pub-9143750053355750';
-const ADSENSE_SCRIPT_URL = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`;
-const ADS_CONSENT_COOKIE = 'artspace-ads-consent';
-const normalizeAdSlot = (value) => {
-  const slot = String(value || '').trim();
-  return /^\d{6,}$/.test(slot) ? slot : '';
-};
-const ADSENSE_SLOTS = Object.freeze({
-  home: normalizeAdSlot(process.env.ADSENSE_HOME_SLOT),
-  explore: normalizeAdSlot(process.env.ADSENSE_EXPLORE_SLOT),
-  artwork: normalizeAdSlot(process.env.ADSENSE_ARTWORK_SLOT),
-  profile: normalizeAdSlot(process.env.ADSENSE_PROFILE_SLOT)
-});
 const UPLOADS_DIR = IS_VERCEL ? '/tmp' : path.join(__dirname, 'uploads');
 const PROCESSED_DIR = IS_VERCEL ? '/tmp/processed' : path.join(UPLOADS_DIR, 'processed');
 const AVATARS_DIR = IS_VERCEL ? '/tmp/avatars' : path.join(UPLOADS_DIR, 'avatars');
@@ -533,11 +520,10 @@ const ASSET_VERSION = (() => {
     'public/css/multi-image.css',
     'public/css/social.css',
     'public/css/community.css',
-    'public/css/ads.css',
+    'public/css/privacy.css',
     'public/css/messages.css',
     'public/css/mobile-sketchbook.css',
     'public/css/mobile-polish.css',
-    'public/js/ads.js',
     'public/js/book-slider.js',
     'public/js/i18n.js',
     'public/js/intro.js',
@@ -1746,7 +1732,7 @@ const CSS_BUNDLE_FILES = [
   'social.css',
   'community.css',
   'messages.css',
-  'ads.css',
+  'privacy.css',
   'mobile-sketchbook.css',
   'mobile-polish.css'
 ];
@@ -1864,12 +1850,6 @@ app.use(async (req, res, next) => {
   res.locals.imagekitOrigin = imagekitOrigin;
   res.locals.mentionify = mentionify;
   res.locals.reactionTypes = REACTION_TYPES;
-  res.locals.adsenseClient = ADSENSE_CLIENT;
-  res.locals.adsenseScriptUrl = ADSENSE_SCRIPT_URL;
-  res.locals.adsenseSlots = ADSENSE_SLOTS;
-  res.locals.adsAllowed = false;
-  const consentValue = req.cookies ? req.cookies[ADS_CONSENT_COOKIE] : '';
-  res.locals.adsConsent = consentValue === 'granted' || consentValue === 'denied' ? consentValue : '';
 
   if (currentUser) {
     try {
@@ -2085,8 +2065,6 @@ app.get('/', async (req, res, next) => {
 
     const currentUser = (req.session && req.session.user) || null;
     const isAuthenticated = Boolean(currentUser);
-    res.locals.adsAllowed = true;
-
     res.render('pages/home', {
       pageTitle: 'ArtSpace | Discover original artwork',
       isAuthenticated,
@@ -2235,8 +2213,6 @@ app.get('/explore', async (req, res, next) => {
       nextPage: page + 1,
       remaining: Math.max(0, filteredTotal - (offset + loadedItems))
     };
-    res.locals.adsAllowed = true;
-
     res.render('pages/explore', {
       pageTitle: 'ArtSpace | Explore',
       query,
@@ -2685,8 +2661,13 @@ app.get('/profile/:username', async (req, res, next) => {
       });
     }
 
+    const isOwner = Boolean(req.session && req.session.user && req.session.user.id === profileUser.id);
+    const artworkScope = isOwner
+      ? "a.status <> 'removed'"
+      : "a.visibility = 'public' AND a.is_published = 1 AND a.status = 'active'";
     const artRows = await db.execute(
       `SELECT a.id, a.title, a.description, a.image_url, a.thumbnail_url, a.tags,
+              a.visibility, a.is_published, a.status,
               u.username,
               COALESCE(NULLIF(u.name, ''), u.username) AS display_name,
               u.avatar,
@@ -2694,17 +2675,40 @@ app.get('/profile/:username', async (req, res, next) => {
               a.created_at, DATE_FORMAT(a.created_at, '%b %d, %Y') AS created_at_label,
               (SELECT COUNT(*) FROM likes l WHERE l.artwork_id = a.id) AS likes_count,
               (SELECT COUNT(*) FROM comments cm WHERE cm.artwork_id = a.id) AS comments_count,
+              (SELECT COUNT(*) FROM artwork_views av WHERE av.artwork_id = a.id) AS views,
               EXISTS(SELECT 1 FROM likes l WHERE l.artwork_id = a.id AND l.user_id = ?) AS is_liked,
               EXISTS(SELECT 1 FROM bookmarks b WHERE b.artwork_id = a.id AND b.user_id = ?) AS is_bookmarked,
-              0 AS views, 'auto' AS visual_effect
+              'auto' AS visual_effect
          FROM artworks a
          INNER JOIN users u ON u.id = a.user_id
          LEFT JOIN categories c ON c.id = a.category_id
-        WHERE a.user_id = ? AND a.visibility = 'public' AND a.is_published = 1 AND a.status = 'active'
+        WHERE a.user_id = ? AND ${artworkScope}
         ORDER BY a.created_at DESC
         LIMIT 60`,
       [viewerId, viewerId, profileUser.id]
     );
+
+    let collectionStats = null;
+    if (isOwner) {
+      const collectionRows = await db.execute(
+        `SELECT COUNT(*) AS total_artworks,
+                COALESCE(SUM(a.is_published = 1 AND a.visibility = 'public' AND a.status = 'active'), 0) AS published_artworks,
+                COALESCE(SUM(a.is_published = 0), 0) AS draft_artworks,
+                COALESCE(SUM((SELECT COUNT(*) FROM likes l WHERE l.artwork_id = a.id)), 0) AS total_likes,
+                COALESCE(SUM((SELECT COUNT(*) FROM artwork_views av WHERE av.artwork_id = a.id)), 0) AS total_views
+           FROM artworks a
+          WHERE a.user_id = ? AND a.status <> 'removed'`,
+        [profileUser.id]
+      );
+      const row = (collectionRows && collectionRows[0]) || {};
+      collectionStats = {
+        totalArtworks: Number(row.total_artworks || 0),
+        publishedArtworks: Number(row.published_artworks || 0),
+        draftArtworks: Number(row.draft_artworks || 0),
+        totalLikes: Number(row.total_likes || 0),
+        totalViews: Number(row.total_views || 0)
+      };
+    }
 
     const likedRows = await db.execute(
       `SELECT a.id, a.title, a.description, a.image_url, a.thumbnail_url, a.tags,
@@ -2728,7 +2732,6 @@ app.get('/profile/:username', async (req, res, next) => {
       [viewerId, viewerId, profileUser.id]
     );
 
-    const isOwner = Boolean(req.session && req.session.user && req.session.user.id === profileUser.id);
     let savedRows = [];
     let pinnedRows = [];
 
@@ -2833,8 +2836,6 @@ app.get('/profile/:username', async (req, res, next) => {
     const requestedTab = ['artworks', 'shared', 'liked', 'saved', 'pinned'].includes(req.query.tab) ? req.query.tab : 'artworks';
     const activeTab = (requestedTab === 'saved' || requestedTab === 'pinned') && !isOwner ? 'artworks' : requestedTab;
     const pinnedIds = await getPinnedArtworkIds(viewerId);
-    res.locals.adsAllowed = activeTab === 'artworks' || activeTab === 'liked';
-
     res.render('pages/profile', {
       pageTitle: `ArtSpace | ${profileUser.username}'s Profile`,
       profileUser,
@@ -2852,6 +2853,7 @@ app.get('/profile/:username', async (req, res, next) => {
         followers: followersCount,
         totalViews: 0
       },
+      collectionStats,
       isFollowing: following,
       activeTab,
       memberSinceLabel: '',
@@ -2977,8 +2979,6 @@ app.get('/art/:id', async (req, res, next) => {
     artwork.shares_count = Number(artwork.shares_count || 0);
     artwork.comments_count = commentData.total;
     const followersCount = Number((followerCountRows && followerCountRows[0] && followerCountRows[0].count) || 0);
-
-    res.locals.adsAllowed = true;
 
     res.render('pages/artwork', {
       pageTitle: `ArtSpace | ${artwork.title}`,
@@ -4186,34 +4186,9 @@ app.get('/search', async (req, res, next) => {
   }
 });
 
-app.post('/ads-consent', (req, res) => {
-  const choice = req.body && req.body.choice;
-  const fallback = '/';
-
-  if (choice === 'reset') {
-    res.clearCookie(ADS_CONSENT_COOKIE, { path: '/' });
-    res.redirect(getSafeActionRedirect(req, fallback));
-    return;
-  }
-
-  if (choice !== 'granted' && choice !== 'denied') {
-    res.redirect(getSafeActionRedirect(req, fallback));
-    return;
-  }
-
-  res.cookie(ADS_CONSENT_COOKIE, choice, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: IS_VERCEL,
-    path: '/',
-    maxAge: 180 * 24 * 60 * 60 * 1000
-  });
-  res.redirect(getSafeActionRedirect(req, fallback));
-});
-
 app.get('/privacy', (req, res) => {
   res.render('pages/privacy', {
-    pageTitle: 'ArtSpace | Privacy and ads'
+    pageTitle: 'ArtSpace | Privacy'
   });
 });
 
@@ -4279,8 +4254,6 @@ app.get('/community', async (req, res, next) => {
       nextPage: page + 1
     };
 
-    res.locals.adsAllowed = false;
-
     res.render('pages/community', {
       pageTitle: 'ArtSpace | Community',
       posts,
@@ -4325,8 +4298,6 @@ app.get('/community/:id', async (req, res, next) => {
     ]);
 
     const isShareOwner = Boolean(viewerId && viewerId === share.sharer.id);
-
-    res.locals.adsAllowed = false;
 
     res.render('pages/community-post', {
       pageTitle: `ArtSpace | ${share.artwork.title} shared by ${share.sharer.display_name}`,
@@ -6344,6 +6315,13 @@ app.post('/art/:id/edit', requireAuth, handleArtworkEditUpload, async (req, res,
 
     const title = String(req.body.title || '').trim().slice(0, 120);
     const description = String(req.body.description || '').trim().slice(0, 1200);
+    const visibility = req.body.visibility === undefined
+      ? artwork.visibility
+      : String(req.body.visibility).trim();
+    const publicationValue = req.body.is_published === undefined
+      ? String(artwork.is_published)
+      : String(req.body.is_published).trim();
+    const isPublished = publicationValue === '1' ? 1 : 0;
     const categoryValue = String(req.body.category || '').trim();
     const categoryId = /^\d+$/.test(categoryValue) ? Number.parseInt(categoryValue, 10) : NaN;
     const visibleTags = String(req.body.tags || '').trim().replace(/\s+/g, ' ').slice(0, 180);
@@ -6374,6 +6352,8 @@ app.post('/art/:id/edit', requireAuth, handleArtworkEditUpload, async (req, res,
           ...artwork,
           title,
           description,
+          visibility,
+          is_published: isPublished,
           category_id: Number.isFinite(categoryId) ? categoryId : artwork.category_id,
           visible_tags: visibleTags,
           images: currentImages
@@ -6385,6 +6365,11 @@ app.post('/art/:id/edit', requireAuth, handleArtworkEditUpload, async (req, res,
 
     if (!title) {
       await renderError('Give your artwork a title before saving.');
+      return;
+    }
+
+    if (!['public', 'private', 'unlisted'].includes(visibility) || !['0', '1'].includes(publicationValue)) {
+      await renderError('Choose a valid visibility and publication status.');
       return;
     }
 
@@ -6543,7 +6528,8 @@ app.post('/art/:id/edit', requireAuth, handleArtworkEditUpload, async (req, res,
         await connection.execute(
           `UPDATE artworks
               SET title = ?, description = ?, category_id = ?, tags = ?,
-                  image_url = ?, thumbnail_url = ?, cover_image_id = ?, updated_at = NOW()
+                  image_url = ?, thumbnail_url = ?, cover_image_id = ?,
+                  visibility = ?, is_published = ?, updated_at = NOW()
             WHERE id = ? AND user_id = ?`,
           [
             title,
@@ -6553,6 +6539,8 @@ app.post('/art/:id/edit', requireAuth, handleArtworkEditUpload, async (req, res,
             coverRow.image_url,
             coverRow.thumbnail_url || coverRow.image_url,
             coverRow.id,
+            visibility,
+            isPublished,
             artworkId,
             req.session.user.id
           ]
@@ -6584,17 +6572,24 @@ app.post('/art/:id/edit', requireAuth, handleArtworkEditUpload, async (req, res,
       }
 
       if (requestWantsJson(req)) {
+        const artworkUrl = visibility === 'public' && isPublished === 1 && artwork.status === 'active'
+          ? `/art/${artworkId}`
+          : `/profile/${encodeURIComponent(req.session.user.username)}?tab=artworks`;
         res.json({
           ok: true,
           id: artworkId,
-          artworkUrl: `/art/${artworkId}`,
+          artworkUrl,
           imagesCount: outcome.finalImages.length,
           coverImageId: outcome.coverRow.id
         });
         return;
       }
 
-      res.redirect(`/art/${artworkId}`);
+      if (visibility === 'public' && isPublished === 1 && artwork.status === 'active') {
+        res.redirect(`/art/${artworkId}`);
+      } else {
+        res.redirect(`/profile/${encodeURIComponent(req.session.user.username)}?tab=artworks`);
+      }
     } catch (processingError) {
       // Roll back orphaned uploads: if the transaction failed, remove newly stored media.
       if (processedNew && processedNew.length) {
