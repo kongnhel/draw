@@ -22713,6 +22713,38 @@ body.explore-body {
   }
 }
 
+/* Night theme: empty states should not glow like light paper ------------- */
+
+:root[data-theme='dark'] .empty-state {
+  background: rgba(255, 255, 255, 0.035);
+  border-color: rgba(245, 242, 235, 0.22);
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] .action-btn {
+  border-color: rgba(245, 242, 235, 0.26);
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--text);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.32);
+}
+
+:root[data-theme='dark'] .action-btn:hover {
+  border-color: rgba(245, 242, 235, 0.45);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+:root[data-theme='dark'] .action-btn.active {
+  background: rgba(244, 111, 82, 0.18);
+  border-color: rgba(255, 122, 89, 0.35);
+  color: #ffb2a1;
+}
+
+:root[data-theme='dark'] .action-btn.neutral.active {
+  background: rgba(122, 92, 255, 0.12);
+  border-color: rgba(122, 92, 255, 0.25);
+  color: #d4c8ff;
+}
+
 /* ==========================================================================
    Profile — graphite sketchbook upgrade
    ========================================================================== */

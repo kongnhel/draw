@@ -140,11 +140,19 @@
   .ad-panel {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
   }
 
   .ad-info-card { order: 1; }
   .ad-artist-card { order: 2; }
-  .ad-stats { order: 3; }
+  .ad-stats {
+    order: 3;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ad-stats .ad-stat-note span {
+    letter-spacing: 0.08em;
+  }
   .ad-related { order: 4; }
   .ad-comments {
     order: 6;
