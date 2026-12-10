@@ -22040,3 +22040,675 @@ body.auth-body .auth-register a:hover {
     transition: none;
   }
 }
+
+/* Explore — lively upgrade -------------------------------------------------- */
+
+.studio-explore-hero h1 span::after {
+  transform-origin: left center;
+  animation: explore-underline-draw 0.9s 0.35s cubic-bezier(0.32, 0.2, 0.25, 1) both;
+}
+
+@keyframes explore-underline-draw {
+  from {
+    opacity: 0;
+    transform: rotate(-1.7deg) scaleX(0.05);
+  }
+
+  to {
+    opacity: 0.38;
+    transform: rotate(-0.7deg) scaleX(1);
+  }
+}
+
+.studio-explore-doodle--pencil {
+  animation: explore-doodle-drift 9s ease-in-out infinite;
+}
+
+.studio-explore-doodle--brush {
+  animation: explore-doodle-drift 11s ease-in-out infinite reverse;
+}
+
+@keyframes explore-doodle-drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+.studio-explore-spotlight {
+  animation: explore-spotlight-float 8s ease-in-out infinite;
+}
+
+@keyframes explore-spotlight-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -7px;
+  }
+}
+
+.studio-explore-spotlight-note {
+  animation: explore-note-wiggle 6s ease-in-out infinite;
+}
+
+@keyframes explore-note-wiggle {
+  0%,
+  100% {
+    rotate: -2deg;
+  }
+
+  50% {
+    rotate: 2deg;
+  }
+}
+
+.studio-explore-random {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--exp-brass);
+  color: var(--exp-brown);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-size: 1.04rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  transition: color 180ms ease, border-color 180ms ease;
+}
+
+.studio-explore-random span {
+  color: var(--exp-accent);
+  font-family: Georgia, serif;
+  font-size: 0.8em;
+  transition: transform 240ms ease;
+}
+
+.studio-explore-random:hover {
+  color: var(--exp-accent);
+  border-color: var(--exp-accent);
+}
+
+.studio-explore-random:hover span {
+  transform: rotate(90deg) scale(1.1);
+}
+
+.studio-explore-marquee {
+  position: relative;
+  overflow: hidden;
+  margin-top: clamp(38px, 4.6vw, 58px);
+  padding: 9px 0;
+  border-top: 1px dashed var(--exp-line);
+  border-bottom: 1px dashed var(--exp-line);
+  background: linear-gradient(
+    90deg,
+    rgba(173, 135, 88, 0.1),
+    rgba(173, 135, 88, 0.24) 14%,
+    rgba(173, 135, 88, 0.12) 50%,
+    rgba(173, 135, 88, 0.24) 86%,
+    rgba(173, 135, 88, 0.1)
+  );
+  transform: rotate(-0.2deg);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.studio-explore-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: explore-marquee-scroll 34s linear infinite;
+}
+
+.studio-explore-marquee:hover .studio-explore-marquee-track {
+  animation-play-state: paused;
+}
+
+.studio-explore-marquee-group {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding-right: 22px;
+}
+
+.studio-explore-marquee-group span {
+  color: var(--exp-muted);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-size: 1.28rem;
+  white-space: nowrap;
+}
+
+.studio-explore-marquee-group i {
+  color: var(--exp-accent);
+  font-family: Georgia, serif;
+  font-size: 0.78rem;
+  font-style: normal;
+}
+
+@keyframes explore-marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.studio-explore-artists {
+  scroll-margin-top: 100px;
+}
+
+.studio-explore-artists-heading h2 {
+  text-wrap: balance;
+}
+
+.studio-explore-artists-heading h2 em {
+  color: var(--exp-accent);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.studio-explore-artist-card {
+  grid-template-rows: auto auto;
+}
+
+.studio-explore-artist-works {
+  display: flex;
+  grid-row: 2;
+  grid-column: 1 / -1;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.studio-explore-artist-works img {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--exp-line);
+  background: var(--exp-paper-deep);
+  object-fit: cover;
+  transform: rotate(var(--explore-work-tilt, 0deg));
+  transition: transform 200ms ease, border-color 200ms ease;
+}
+
+.studio-explore-artist-works img:nth-child(2) {
+  --explore-work-tilt: 2deg;
+}
+
+.studio-explore-artist-works img:nth-child(3) {
+  --explore-work-tilt: -2.2deg;
+}
+
+.studio-explore-artist-card:hover .studio-explore-artist-works img {
+  border-color: var(--exp-line-strong);
+  transform: rotate(0);
+}
+
+.studio-explore-card-fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: fit-content;
+  margin-bottom: 4px;
+  padding: 1px 7px;
+  border: 1px dashed rgba(169, 82, 62, 0.45);
+  border-radius: 2px;
+  background: rgba(169, 82, 62, 0.06);
+  color: var(--exp-accent);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.3;
+  transform: rotate(-1deg);
+}
+
+.studio-explore-card-fresh span {
+  font-size: 0.85em;
+}
+
+:root[data-theme='dark'] .studio-explore-card-fresh {
+  border-color: rgba(200, 139, 109, 0.4);
+  background: rgba(200, 139, 109, 0.1);
+}
+
+@media (max-width: 1080px) {
+  .studio-explore-artist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .studio-explore-marquee {
+    margin-top: 30px;
+    padding: 7px 0;
+    transform: rotate(-0.4deg);
+  }
+
+  .studio-explore-marquee-group {
+    gap: 16px;
+    padding-right: 16px;
+  }
+
+  .studio-explore-marquee-group span {
+    font-size: 1.08rem;
+  }
+
+  .studio-explore-marquee-group i {
+    font-size: 0.66rem;
+  }
+
+  .studio-explore-random {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .studio-explore-artist-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-explore-hero h1 span::after,
+  .studio-explore-doodle--pencil,
+  .studio-explore-doodle--brush,
+  .studio-explore-spotlight,
+  .studio-explore-spotlight-note,
+  .studio-explore-marquee-track {
+    animation: none;
+  }
+
+  .studio-explore-hero h1 span::after {
+    opacity: 0.38;
+    transform: rotate(-0.7deg);
+  }
+
+  .studio-explore-artist-works img,
+  .studio-explore-random span {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   Explore — graphite sketchbook redesign
+   ========================================================================== */
+
+body.explore-body {
+  overflow-x: clip;
+}
+
+/* Charcoal desk (dark) / warm paper (light) -------------------------------- */
+
+body.explore-body {
+  background-color: #efe9dd;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E"),
+    radial-gradient(circle at 12% 0%, rgba(122, 96, 62, 0.09), transparent 34%),
+    radial-gradient(circle at 88% 8%, rgba(112, 104, 94, 0.07), transparent 30%),
+    radial-gradient(circle at 50% 100%, rgba(109, 88, 58, 0.09), transparent 46%),
+    repeating-linear-gradient(0deg, rgba(92, 76, 55, 0.016) 0 1px, transparent 1px 5px);
+  background-size: 180px 180px, auto, auto, auto, auto;
+}
+
+:root[data-theme='dark'] body.explore-body {
+  background-color: #141310;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 50% -12%, rgba(242, 232, 214, 0.06), transparent 46%),
+    radial-gradient(ellipse at 86% 104%, rgba(184, 154, 114, 0.05), transparent 42%),
+    repeating-linear-gradient(0deg, rgba(245, 242, 235, 0.012) 0 1px, transparent 1px 5px);
+  background-size: 180px 180px, auto, auto, auto;
+}
+
+.studio-explore-page {
+  position: relative;
+}
+
+/* Hand-drawn studies --------------------------------------------------------- */
+
+.studio-explore-page {
+  --sketch-line: rgba(58, 48, 36, 0.5);
+  --sketch-line-soft: rgba(58, 48, 36, 0.28);
+  --sketch-gold: rgba(150, 110, 60, 0.55);
+}
+
+:root[data-theme='dark'] .studio-explore-page {
+  --sketch-line: rgba(238, 230, 216, 0.42);
+  --sketch-line-soft: rgba(238, 230, 216, 0.2);
+  --sketch-gold: rgba(196, 158, 106, 0.55);
+}
+
+.sketch-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.sketch-decor {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.sketch-decor svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: url(#graphite-rough);
+}
+
+.sketch-decor g {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sketch-decor .sk-line {
+  stroke: var(--sketch-line);
+  stroke-width: 1.25;
+}
+
+.sketch-decor .sk-mid {
+  stroke: var(--sketch-line);
+  stroke-width: 1.05;
+  opacity: 0.85;
+}
+
+.sketch-decor .sk-hatch {
+  stroke: var(--sketch-line-soft);
+  stroke-width: 0.8;
+}
+
+.sketch-decor .sk-gold {
+  stroke: var(--sketch-gold);
+  stroke-width: 1.1;
+}
+
+.sketch-decor .sk-light {
+  opacity: 0.55;
+}
+
+.sketch-decor--eye {
+  top: 42%;
+  left: -152px;
+  width: 240px;
+  opacity: 0.9;
+  rotate: -7deg;
+}
+
+.studio-explore-gallery-section {
+  position: relative;
+}
+
+.sketch-decor--profile {
+  top: 32%;
+  left: -142px;
+  width: 150px;
+  opacity: 0.8;
+  rotate: -4deg;
+}
+
+.sketch-decor--hatch {
+  top: 9%;
+  right: -140px;
+  width: 156px;
+  opacity: 0.75;
+  rotate: 4deg;
+}
+
+.sketch-decor--lips {
+  right: -132px;
+  bottom: 7%;
+  width: 172px;
+  opacity: 0.8;
+  rotate: -3deg;
+}
+
+.sketch-decor--tools {
+  bottom: 26%;
+  left: -130px;
+  width: 152px;
+  opacity: 0.7;
+  rotate: 3deg;
+}
+
+.sketch-decor--spark {
+  top: 30px;
+  right: -94px;
+  width: 58px;
+  opacity: 0.8;
+}
+
+@media (max-width: 1339px) {
+  .sketch-decor {
+    display: none;
+  }
+}
+
+/* Artwork cards — drawing sheets mounted on the desk ------------------------ */
+
+.studio-explore-card {
+  --exp-ink: #2d2822;
+  --exp-ink-soft: #55493a;
+  --exp-muted: #7b6f5e;
+  --exp-brown: #6b5133;
+  --exp-brass: #9a7442;
+  --exp-accent: #96503a;
+  --exp-paper-light: #f6f0e2;
+  --exp-paper-deep: #e9dfca;
+  --exp-line: rgba(66, 55, 38, 0.16);
+  --exp-line-strong: rgba(66, 55, 38, 0.3);
+  color: var(--exp-ink);
+  padding: 10px 10px 14px;
+  border: 1px solid rgba(66, 55, 38, 0.3);
+  border-radius: 3px 9px 4px 8px;
+  background-color: #f6f0e2;
+  background-image:
+    radial-gradient(circle at 16% 0%, rgba(255, 255, 255, 0.5), transparent 36%),
+    repeating-linear-gradient(0deg, transparent 0 30px, rgba(94, 80, 58, 0.032) 30px 31px);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.55) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.18) inset,
+    6px 8px 0 rgba(66, 55, 38, 0.07),
+    0 18px 34px rgba(43, 32, 18, 0.16);
+}
+
+:root[data-theme='dark'] .studio-explore-card {
+  border-color: rgba(12, 11, 9, 0.55);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    0 0 0 1px rgba(255, 255, 255, 0.16) inset,
+    6px 8px 0 rgba(0, 0, 0, 0.32),
+    0 22px 44px rgba(0, 0, 0, 0.42);
+}
+
+.studio-explore-card-image {
+  padding: 7px;
+  border: 1px solid var(--exp-line-strong);
+  background: #fdfbf4;
+  box-shadow: inset 0 0 0 1px rgba(66, 55, 38, 0.05), inset 0 0 20px rgba(66, 55, 38, 0.05);
+}
+
+.studio-explore-card-image img {
+  border: 1px solid rgba(66, 55, 38, 0.14);
+  filter: saturate(0.94) contrast(1.02);
+}
+
+.studio-explore-card:hover .studio-explore-card-image img,
+.studio-explore-card:focus-within .studio-explore-card-image img {
+  filter: saturate(1) contrast(1.03);
+}
+
+.studio-explore-card-tape {
+  border-color: rgba(119, 91, 57, 0.12);
+  background: rgba(196, 170, 126, 0.52);
+  box-shadow: 0 1px 2px rgba(72, 54, 32, 0.12);
+}
+
+.studio-explore-card-copy {
+  padding: 13px 4px 0;
+}
+
+.studio-explore-card-meta span {
+  letter-spacing: 0.08em;
+}
+
+.studio-explore-card h3 {
+  margin: 8px 0 4px;
+  font-size: 1.78rem;
+}
+
+.studio-explore-card-artist img {
+  width: 22px;
+  height: 22px;
+  border-color: var(--exp-line-strong);
+}
+
+.studio-explore-card-metrics {
+  border-top-style: dotted;
+}
+
+.studio-explore-save button,
+:root[data-theme='dark'] .studio-explore-save button {
+  color: #2d2822;
+  background: rgba(252, 248, 239, 0.94);
+  border-color: rgba(66, 55, 38, 0.32);
+  box-shadow: 1px 2px 0 rgba(66, 55, 38, 0.16);
+}
+
+.studio-explore-save button:hover,
+:root[data-theme='dark'] .studio-explore-save button:hover {
+  background: #fffbf2;
+}
+
+/* Keep the save chip clear of the ⋯ menu and the pin control. */
+.studio-explore-save {
+  top: 18px;
+  right: auto;
+  left: 16px;
+}
+
+.studio-explore-card:has(.studio-explore-pin) .studio-explore-save,
+.studio-explore-card:has(.studio-explore-pin-badge) .studio-explore-save {
+  top: 60px;
+}
+
+.studio-explore-card-fresh {
+  transform: rotate(-1.2deg);
+}
+
+.sketch-journey .studio-explore-card {
+  border-radius: 3px 9px 4px 8px;
+}
+
+/* Paper sheets in the dark theme: spotlight, search slip, artist cards ------ */
+
+:root[data-theme='dark'] .studio-explore-spotlight,
+:root[data-theme='dark'] .studio-explore-search,
+:root[data-theme='dark'] .studio-explore-artist-card,
+:root[data-theme='dark'] .studio-explore-empty {
+  --exp-ink: #2d2822;
+  --exp-ink-soft: #55493a;
+  --exp-muted: #7b6f5e;
+  --exp-brown: #6b5133;
+  --exp-brass: #9a7442;
+  --exp-accent: #96503a;
+  --exp-paper-light: #f6f0e2;
+  --exp-paper-deep: #e9dfca;
+  --exp-line: rgba(66, 55, 38, 0.16);
+  --exp-line-strong: rgba(66, 55, 38, 0.3);
+  color: var(--exp-ink);
+}
+
+:root[data-theme='dark'] .studio-explore-spotlight {
+  background:
+    radial-gradient(circle at 22% 9%, rgba(255, 255, 255, 0.4), transparent 38%),
+    #f7f1e4;
+  border-color: rgba(66, 55, 38, 0.34);
+  box-shadow: 14px 17px 0 rgba(0, 0, 0, 0.34), 0 36px 62px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme='dark'] .studio-explore-search {
+  border-color: rgba(66, 55, 38, 0.34);
+  background: #f7f1e4;
+  box-shadow: 7px 8px 0 rgba(0, 0, 0, 0.32), 0 18px 34px rgba(0, 0, 0, 0.3);
+}
+
+:root[data-theme='dark'] .studio-explore-search-submit {
+  color: #f6f0e2;
+  background: #2e2a24;
+}
+
+:root[data-theme='dark'] .studio-explore-search-submit:hover {
+  color: #fffaf0;
+  background: #3b352c;
+}
+
+:root[data-theme='dark'] .studio-explore-spotlight-index {
+  color: #f4ecdc;
+  background: rgba(40, 35, 28, 0.92);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.24);
+}
+
+:root[data-theme='dark'] .studio-explore-spotlight-index b {
+  color: #d7b98c;
+}
+
+:root[data-theme='dark'] .studio-explore-artist-card {
+  background: #f6f0e2;
+  border-color: rgba(66, 55, 38, 0.32);
+  box-shadow: 5px 6px 0 rgba(0, 0, 0, 0.28);
+}
+
+:root[data-theme='dark'] .studio-explore-artist-card:hover {
+  box-shadow: 8px 10px 0 rgba(0, 0, 0, 0.34);
+}
+
+:root[data-theme='dark'] .studio-explore-empty {
+  background:
+    repeating-linear-gradient(0deg, transparent 0, transparent 36px, rgba(94, 80, 58, 0.06) 36px, rgba(94, 80, 58, 0.06) 37px),
+    #f6f0e2;
+  border-color: rgba(66, 55, 38, 0.34);
+}
+
+:root[data-theme='dark'] .studio-explore-card-placeholder {
+  background:
+    radial-gradient(circle at 50% 35%, rgba(173, 135, 88, 0.1), transparent 42%),
+    repeating-linear-gradient(0deg, transparent 0, transparent 33px, rgba(85, 121, 146, 0.07) 33px, rgba(85, 121, 146, 0.07) 34px),
+    var(--exp-paper-deep);
+}
+
+/* Gallery accents ----------------------------------------------------------- */
+
+.studio-explore-gallery-heading h2 {
+  text-wrap: balance;
+}
+
+.studio-explore-more {
+  background: rgba(255, 252, 244, 0.04);
+}
+
+.studio-explore-more:hover {
+  background: rgba(173, 135, 88, 0.1);
+}
+
+@media (max-width: 760px) {
+  .studio-explore-card {
+    padding: 8px 8px 11px;
+  }
+
+  .studio-explore-card-image {
+    padding: 5px;
+  }
+
+  .studio-explore-card h3 {
+    font-size: 1.5rem;
+  }
+}

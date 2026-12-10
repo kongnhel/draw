@@ -2012,8 +2012,8 @@ app.get('/', async (req, res, next) => {
            FROM users u
            LEFT JOIN artworks a ON a.user_id = u.id AND a.visibility = 'public' AND a.is_published = 1 AND a.status = 'active'
            GROUP BY u.id
-           ORDER BY art_count DESC
-           LIMIT 1`
+           ORDER BY art_count DESC, u.username ASC
+           LIMIT 24`
       ),
       db.execute(
         `SELECT c.slug, c.name, COUNT(a.id) AS count
@@ -2043,6 +2043,9 @@ app.get('/', async (req, res, next) => {
       ? Math.max(0, (bookArtworks || []).findIndex((artwork) => Number(artwork.id) === Number(heroArtwork.id)))
       : 0;
     const artistSpotlight = (artistRows && artistRows[0]) || null;
+    const homeArtists = (artistRows || [])
+      .filter((artist) => Number(artist.art_count) > 0)
+      .slice(0, 8);
     const journeyArtworks = [...(bookArtworks || [])]
       .sort((a, b) => {
         const likesDiff = (Number(b.likes_count) || 0) - (Number(a.likes_count) || 0);
@@ -2078,6 +2081,7 @@ app.get('/', async (req, res, next) => {
       journeyArtworks,
       artistSpotlight,
       artistSpotlightArtworks,
+      homeArtists,
       visibleCategories,
       homeArtistCount,
       liveCategoryCount: visibleCategories.filter((category) => Number(category.count) > 0).length,
@@ -2176,7 +2180,7 @@ app.get('/explore', async (req, res, next) => {
           WHERE a.visibility = 'public' AND a.is_published = 1 AND a.status = 'active'
           GROUP BY u.id
           ORDER BY art_count DESC
-          LIMIT 6`
+          LIMIT 8`
       )
     ]);
 
@@ -2189,7 +2193,33 @@ app.get('/explore', async (req, res, next) => {
     const filteredTotal = Number((filteredCountRows && filteredCountRows[0] && filteredCountRows[0].count) || 0);
     const totalArtworks = Number((totalRows && totalRows[0] && totalRows[0].count) || 0);
     const artistCount = Number((artistRows && artistRows[0] && artistRows[0].count) || 0);
-    const artists = artistSpotlightRows || [];
+
+    const spotlightArtistIds = (artistSpotlightRows || [])
+      .map((artist) => Number(artist.id))
+      .filter((id) => Number.isFinite(id) && id > 0);
+    let artistWorksRows = [];
+    if (spotlightArtistIds.length) {
+      const placeholders = spotlightArtistIds.map(() => '?').join(', ');
+      artistWorksRows = await db.execute(
+        `SELECT a.user_id, a.title, a.thumbnail_url, a.image_url
+           FROM artworks a
+          WHERE a.user_id IN (${placeholders})
+            AND a.visibility = 'public' AND a.is_published = 1 AND a.status = 'active'
+          ORDER BY a.created_at DESC`,
+        spotlightArtistIds
+      );
+    }
+    const artistWorksMap = new Map();
+    (artistWorksRows || []).forEach((work) => {
+      const key = Number(work.user_id);
+      if (!artistWorksMap.has(key)) artistWorksMap.set(key, []);
+      const list = artistWorksMap.get(key);
+      if (list.length < 3) list.push(work);
+    });
+    const artists = (artistSpotlightRows || []).map((artist) => ({
+      ...artist,
+      works: artistWorksMap.get(Number(artist.id)) || []
+    }));
 
     const activeCategory = filter !== 'all'
       ? (categories.find((category) => category.slug === filter) || null)

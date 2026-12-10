@@ -7,6 +7,8 @@
   const nbArtist = artwork.display_name || artwork.username;
   const nbDate = artwork.created_at_label || 'Original artwork';
   const nbLikes = Number(artwork.likes_count) || 0;
+  const nbCreatedAt = new Date(artwork.created_at);
+  const nbFresh = !Number.isNaN(nbCreatedAt.getTime()) && (Date.now() - nbCreatedAt.getTime()) < 7 * 24 * 60 * 60 * 1000;
 %>
 <article
   class="nb-art<%= nbPinned ? ' is-pinned' : '' %><%= nbOwned ? ' is-owned' : '' %>"
@@ -29,6 +31,9 @@
 >
   <span class="nb-art-tape" aria-hidden="true"></span>
   <span class="nb-art-tack" aria-hidden="true"></span>
+  <% if (nbFresh) { %>
+    <span class="nb-art-fresh" aria-hidden="true">fresh ink <span>✎</span></span>
+  <% } %>
 
   <a class="nb-art-link" href="/art/<%= artwork.id %>" aria-label="View <%= artwork.title %> by <%= nbArtist %>">
     <span class="nb-art-mount">

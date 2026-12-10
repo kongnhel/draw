@@ -4,6 +4,8 @@
     const cardSrcset = imageTools.cardSrcset(artwork, [320, 480, 640, 800]);
     const cardOwned = typeof currentUser !== 'undefined' && currentUser && artwork.username === currentUser.username;
     const cardPinned = typeof pinnedIds !== 'undefined' && pinnedIds && pinnedIds.has(Number(artwork.id));
+    const cardCreatedAt = new Date(artwork.created_at);
+    const cardFresh = !Number.isNaN(cardCreatedAt.getTime()) && (Date.now() - cardCreatedAt.getTime()) < 7 * 24 * 60 * 60 * 1000;
   %>
   <span class="studio-explore-card-tape" aria-hidden="true"></span>
 
@@ -41,6 +43,9 @@
   </form>
 
   <div class="studio-explore-card-copy">
+    <% if (cardFresh) { %>
+      <span class="studio-explore-card-fresh" aria-hidden="true">fresh ink <span>✎</span></span>
+    <% } %>
     <div class="studio-explore-card-meta">
       <span><%= artwork.category_name || 'Original artwork' %></span>
       <time datetime="<%= artwork.created_at %>"><%= artwork.created_at_label || 'Fresh' %></time>

@@ -17,6 +17,8 @@
       <path d="M35 7c0 15-12 27-27 27 15 0 27 12 27 27 0-15 12-27 27-27-15 0-27-12-27-27Z" />
     </svg>
 
+    <%- include('../partials/graphite-decor', { location: 'hero' }) %>
+
     <div class="studio-explore-hero-copy">
       <span class="studio-explore-kicker">ArtSpace <span>/</span> the discovery sketchbook</span>
       <div class="studio-explore-title-wrap">
@@ -40,11 +42,15 @@
       <p class="studio-explore-search-hint">A notebook of original work. Try &ldquo;portrait&rdquo;, &ldquo;watercolor&rdquo;, or an artist&rsquo;s name.</p>
 
       <div class="studio-explore-stats">
-        <span><strong><%= totalArtworks %></strong> published works</span>
+        <span><strong data-count-up="<%= totalArtworks %>"><%= totalArtworks %></strong> published works</span>
         <i aria-hidden="true"></i>
-        <span><strong><%= artistCount %></strong> artists</span>
+        <span><strong data-count-up="<%= artistCount %>"><%= artistCount %></strong> artists</span>
         <i aria-hidden="true"></i>
-        <span><strong><%= mediumCount %></strong> mediums</span>
+        <span><strong data-count-up="<%= mediumCount %>"><%= mediumCount %></strong> mediums</span>
+        <a class="studio-explore-random" href="/explore" data-explore-random>
+          Surprise me
+          <span aria-hidden="true">✦</span>
+        </a>
       </div>
     </div>
 
@@ -99,6 +105,7 @@
   </nav>
 
   <section class="studio-explore-gallery-section" id="explore-gallery" aria-labelledby="gallery-title">
+    <%- include('../partials/graphite-decor', { location: 'gallery' }) %>
     <div class="studio-explore-gallery-heading">
       <div>
         <span class="studio-explore-kicker">The community wall <span>/</span> <span data-explore-total-label><%= totalArtworks %> works</span></span>
@@ -121,12 +128,25 @@
     <%- include('../partials/explore-results') %>
   </section>
 
+  <div class="studio-explore-marquee" aria-hidden="true">
+    <div class="studio-explore-marquee-track">
+      <% [0, 1].forEach((copy) => { %>
+        <div class="studio-explore-marquee-group">
+          <% ['Follow a hand', 'Open a page', 'Meet the makers', 'Save what stays', 'Every line starts somewhere'].forEach((word) => { %>
+            <span><%= word %></span>
+            <i>✦</i>
+          <% }) %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
   <% if (artists.length) { %>
-    <section class="studio-explore-artists" aria-labelledby="explore-artists-title">
+    <section class="studio-explore-artists" id="explore-artists" aria-labelledby="explore-artists-title">
       <div class="studio-explore-artists-heading">
         <div>
-          <span class="studio-explore-kicker">The hands behind the work <span>/</span> meet the makers</span>
-          <h2 id="explore-artists-title">Artists Behind the Art</h2>
+          <span class="studio-explore-kicker">The hands behind the work <span>/</span> listed by artist</span>
+          <h2 id="explore-artists-title">Listed by <em>artist.</em></h2>
         </div>
         <p>Every sketch has a hand behind it. Step into a studio, follow a practice, and see where the next page leads.</p>
       </div>
@@ -142,9 +162,16 @@
             <span class="studio-explore-artist-copy">
               <strong data-i18n-skip><%= artist.display_name || artist.username %></strong>
               <small<%- artist.bio && artist.bio.trim() ? ' data-i18n-skip' : '' %>><%= artist.bio ? artist.bio.substring(0, 62) : 'Artist in the ArtSpace community.' %></small>
-              <em><%= artist.art_count %> <%= artist.art_count === 1 ? 'work' : 'works' %> <span>/</span> <%= artist.likes_count %> loves</em>
+              <em><%= artist.art_count %> <%= Number(artist.art_count) === 1 ? 'work' : 'works' %> <span>/</span> <%= artist.likes_count %> loves</em>
             </span>
             <svg class="studio-explore-artist-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M9 5h10v10" /></svg>
+            <% if (artist.works && artist.works.length) { %>
+              <span class="studio-explore-artist-works" aria-hidden="true">
+                <% artist.works.forEach((work) => { %>
+                  <img src="<%= work.thumbnail_url || work.image_url %>" alt="" loading="lazy" decoding="async" />
+                <% }) %>
+              </span>
+            <% } %>
           </a>
         <% }) %>
       </div>

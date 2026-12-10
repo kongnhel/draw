@@ -4584,17 +4584,19 @@ const createSketchJourney = (scope, options = {}) => {
 
   let container = null;
   let svg = null;
+  let journeyTip = null;
   let cards = [];
   let segments = [];
   let revealedIds = new Set();
   let resizeObserver = null;
   let mutationObserver = null;
   let intersectionObserver = null;
+  let cardObserver = null;
   let reducedMotionListener = null;
   let listeners = null;
   let frame = 0;
-  let updateFrame = 0;
-  let fallbackTimer = 0;
+  let animFrame = 0;
+  let kickTimer = 0;
   let signature = '';
   let hoveredIndex = -1;
   let destroyed = false;
@@ -4602,10 +4604,6 @@ const createSketchJourney = (scope, options = {}) => {
   let reducedMotion = reducedMotionQuery.matches;
   let sound = null;
   let inView = false;
-  let journeyTop = 0;
-  let journeyBottom = 0;
-  let lastProgress = -1;
-  let hasUpdated = false;
 
   const getCards = () => (container ? Array.from(container.querySelectorAll(cardSelector)) : []);
   const cardId = (card, index) => String(card.dataset.artworkId || index);
@@ -4646,16 +4644,17 @@ const createSketchJourney = (scope, options = {}) => {
     });
   };
 
-  const appendPath = (fragment, d, index, ghost) => {
+  const appendPath = (fragment, d, index, ghost, texture) => {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('d', d);
     path.setAttribute('pathLength', '1');
     path.classList.add('sketch-journey-path');
     if (ghost) path.classList.add('sketch-journey-path--ghost');
+    if (texture) path.classList.add('sketch-journey-path--texture');
     path.dataset.from = String(index);
     path.dataset.to = String(index + 1);
     path.style.setProperty('--journey-path-index', String(Math.min(index, 14)));
-    path.style.strokeDashoffset = '1';
+    if (!ghost) path.style.strokeDashoffset = '1';
     fragment.appendChild(path);
     return path;
   };
@@ -4687,87 +4686,129 @@ const createSketchJourney = (scope, options = {}) => {
       card.classList.add('journey-card-revealed');
     });
     segments.forEach((segment) => {
+      segment.state = 'done';
+      segment.revealed = true;
       segment.main.style.strokeDashoffset = '0';
       segment.ghost.style.strokeDashoffset = '0';
+      if (segment.texture) segment.texture.style.strokeDashoffset = '0';
     });
+    journeyTip?.classList.remove('is-active');
   };
 
-  const updateProgress = () => {
-    updateFrame = 0;
+  const easeInOutSine = (value) => -(Math.cos(Math.PI * clamp01(value)) - 1) / 2;
+
+  const updateJourneyTip = (segment, local) => {
+    if (!journeyTip) return;
+    if (!segment || !(local > 0.012 && local < 0.988)) {
+      journeyTip.classList.remove('is-active');
+      return;
+    }
     try {
-    if (destroyed || !container) return;
-
-    if (reducedMotion) {
-      revealAll();
-      sound?.setVisible(false);
-      hasUpdated = true;
-      return;
+      const point = segment.main.getPointAtLength((segment.length || 0) * local);
+      journeyTip.setAttribute('cx', point.x.toFixed(1));
+      journeyTip.setAttribute('cy', point.y.toFixed(1));
+      journeyTip.classList.add('is-active');
+    } catch (error) {
+      journeyTip.classList.remove('is-active');
     }
+  };
 
-    if (!cards.length) {
-      sound?.setVisible(false);
-      return;
-    }
-
-    if (cards.length < 2) {
-      revealAll();
-      sound?.setVisible(false);
-      return;
-    }
-
-    const scrollY = window.scrollY || window.pageYOffset || 0;
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 1;
-    const span = journeyBottom - journeyTop;
-    const progress = clamp01(span > 0 ? (scrollY + viewportHeight * 0.55 - journeyTop) / span : 1);
-    const increased = hasUpdated && progress > lastProgress + 0.0005;
-    let drawing = false;
+  const animateSegments = () => {
+    animFrame = 0;
+    if (destroyed) return;
+    const now = window.performance.now();
+    let active = null;
+    let animating = false;
 
     segments.forEach((segment) => {
-      let local = segment.end > segment.start ? (progress - segment.start) / (segment.end - segment.start) : 1;
-      local = clamp01(local);
-      if (progress >= segment.start && progress < segment.end) local = Math.max(local, 0.035);
-      if (local > 0.001 && local < 0.999) drawing = true;
-      segment.main.style.strokeDashoffset = String(1 - local);
-      segment.ghost.style.strokeDashoffset = String(1 - Math.max(0, local - 0.045));
-    });
-
-    cards.forEach((card, index) => {
-      if (index === 0) return;
-      const segment = segments[index - 1];
-      if (!segment) return;
-      if (progress >= segment.end - 0.001 || progress >= 0.999) {
-        revealCard(card, index, increased);
+      if (segment.state !== 'drawing') return;
+      const t = clamp01((now - segment.startedAt) / segment.duration);
+      const eased = easeInOutSine(t);
+      segment.main.style.strokeDashoffset = String(1 - eased);
+      if (segment.texture) segment.texture.style.strokeDashoffset = String(1 - eased);
+      if (!segment.revealed && t >= 0.9) {
+        segment.revealed = true;
+        const index = segment.index + 1;
+        revealCard(cards[index], index, false);
+        sound?.tap();
+      }
+      if (t >= 1) {
+        segment.state = 'done';
+        segment.main.style.strokeDashoffset = '0';
+        if (segment.texture) segment.texture.style.strokeDashoffset = '0';
+      } else {
+        animating = true;
+        active = { segment, local: eased };
       }
     });
 
-    if (progress >= 0.999) {
-      cards.forEach((card, index) => {
-        if (index > 0) revealCard(card, index, false);
-      });
-      sound?.stopScratch();
-    } else if (increased && drawing) {
-      sound?.startScratch();
-    } else {
-      sound?.stopScratch();
-    }
+    updateJourneyTip(active?.segment || null, active?.local || 0);
 
-    sound?.setVisible(inView && !document.hidden);
-    lastProgress = progress;
-    hasUpdated = true;
-
-    if (fallbackTimer) {
-      window.clearTimeout(fallbackTimer);
-      fallbackTimer = 0;
+    if (!animating) {
+      sound?.stopScratch();
+      return;
     }
-    } catch (error) {
-      revealAll();
-      sound?.setVisible(false);
-    }
+    animFrame = window.requestAnimationFrame(animateSegments);
   };
 
-  const scheduleUpdate = () => {
-    if (destroyed || updateFrame) return;
-    updateFrame = window.requestAnimationFrame(updateProgress);
+  const scheduleAnimation = () => {
+    if (destroyed || animFrame) return;
+    animFrame = window.requestAnimationFrame(animateSegments);
+  };
+
+  const startSegment = (index, delay = 0) => {
+    const segment = segments[index];
+    if (!segment || segment.state !== 'idle' || reducedMotion) return;
+    segment.state = 'queued';
+    window.setTimeout(() => {
+      if (destroyed || !segment || segment.state !== 'queued') return;
+      segment.state = 'drawing';
+      segment.startedAt = window.performance.now();
+      segment.duration = Math.round(Math.min(1250, Math.max(680, 560 + (segment.length || 260) * 0.5)));
+      sound?.setVisible(inView && !document.hidden);
+      sound?.startScratch();
+      scheduleAnimation();
+    }, Math.max(0, delay));
+  };
+
+  const kickVisibleSegments = (margin = 1.06) => {
+    if (reducedMotion) return;
+    const viewport = window.innerHeight || document.documentElement.clientHeight || 0;
+    cards.forEach((card, index) => {
+      if (index === 0) return;
+      const segment = segments[index - 1];
+      if (!segment || segment.state !== 'idle') return;
+      const rect = card.getBoundingClientRect();
+      if (rect.top > viewport * margin || rect.bottom < -viewport * 0.2) return;
+      startSegment(index - 1, (index % 3) * 90);
+    });
+  };
+
+  const bindCardObservers = () => {
+    cardObserver?.disconnect();
+    cardObserver = null;
+    if (!('IntersectionObserver' in window)) {
+      revealAll();
+      return;
+    }
+    cardObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const index = cards.indexOf(entry.target);
+        if (index <= 0) return;
+        const segment = segments[index - 1];
+        if (!segment) return;
+        if (segment.state === 'idle') {
+          startSegment(index - 1, (index % 3) * 90);
+        } else if (segment.state === 'done' && !segment.revealed) {
+          segment.revealed = true;
+          revealCard(entry.target, index, false);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+    cards.forEach((card, index) => {
+      if (index > 0) cardObserver.observe(card);
+    });
   };
 
   const scheduleDraw = () => {
@@ -4816,8 +4857,9 @@ const createSketchJourney = (scope, options = {}) => {
       .join(';')}`;
     if (nextSignature === signature) {
       prepareCards();
+      bindCardObservers();
       window.requestAnimationFrame(() => container?.classList.remove('journey-measuring'));
-      scheduleUpdate();
+      kickVisibleSegments();
       return;
     }
     signature = nextSignature;
@@ -4834,21 +4876,19 @@ const createSketchJourney = (scope, options = {}) => {
       const sameRow = from.card.dataset.journeyRow === to.card.dataset.journeyRow;
       const wobble = index % 2 === 0 ? 1 : -1;
       let d;
-      let ghostD;
 
       if (sameRow) {
         const rightward = to.left > from.left;
-        const startX = rightward ? from.right - from.width * 0.22 : from.left + from.width * 0.22;
-        const endX = rightward ? to.left + to.width * 0.22 : to.right - to.width * 0.22;
-        const startY = from.bottom + 4;
-        const endY = to.bottom + 4;
-        const dip = 28 + (index % 3) * 7;
-        const c1x = startX + (endX - startX) * 0.26;
-        const c2x = startX + (endX - startX) * 0.74;
+        const startX = rightward ? from.right - from.width * 0.3 : from.left + from.width * 0.3;
+        const endX = rightward ? to.left + to.width * 0.3 : to.right - to.width * 0.3;
+        const startY = from.bottom + 2;
+        const endY = to.bottom + 2;
+        const dip = 16 + (index % 3) * 5;
+        const c1x = startX + (endX - startX) * 0.3;
+        const c2x = startX + (endX - startX) * 0.7;
         const c1y = Math.max(startY, endY) + dip;
         const c2y = c1y;
         d = `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`;
-        ghostD = `M ${(startX + 1.5).toFixed(1)} ${(startY + 1).toFixed(1)} C ${(c1x + 2).toFixed(1)} ${(c1y + 2.5).toFixed(1)}, ${(c2x - 2).toFixed(1)} ${(c2y + 2.5).toFixed(1)}, ${(endX - 1.5).toFixed(1)} ${(endY + 1).toFixed(1)}`;
       } else {
         const narrow = currentColumns === 1 && width < 460;
         const startX = narrow ? from.left + 16 : from.left + from.width * 0.5;
@@ -4861,15 +4901,27 @@ const createSketchJourney = (scope, options = {}) => {
         const c1y = startY + dy * 0.38;
         const c2y = startY + dy * 0.62;
         d = `M ${startX.toFixed(1)} ${startY.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${endX.toFixed(1)} ${endY.toFixed(1)}`;
-        ghostD = `M ${(startX + 1.5).toFixed(1)} ${(startY + 1).toFixed(1)} C ${(c1x + 2).toFixed(1)} ${(c1y + 2).toFixed(1)}, ${(c2x - 2).toFixed(1)} ${(c2y - 2).toFixed(1)}, ${(endX - 1.5).toFixed(1)} ${(endY + 1).toFixed(1)}`;
       }
 
-      const ghostPath = appendPath(fragment, ghostD, index, true);
-      const mainPath = appendPath(fragment, d, index, false);
-      connections.push({ main: mainPath, ghost: ghostPath });
+      const ghostPath = appendPath(fragment, d, index, true, false);
+      const mainPath = appendPath(fragment, d, index, false, false);
+      const texturePath = appendPath(fragment, d, index, false, true);
+      mainPath.style.setProperty('--journey-width', `${(1.6 + (index % 3) * 0.22).toFixed(2)}px`);
+      mainPath.style.setProperty('--journey-path-opacity', String(0.48 + (index % 3) * 0.05));
+      texturePath.style.setProperty('--journey-width', `${(0.85 + (index % 2) * 0.2).toFixed(2)}px`);
+      texturePath.style.setProperty('--journey-path-opacity', '0.24');
+      texturePath.style.setProperty('translate', `${(index % 2 ? 0.7 : -0.6)}px ${(index % 3 ? 0.9 : 1.3)}px`);
+      connections.push({ main: mainPath, ghost: ghostPath, texture: texturePath });
     }
 
     svg.replaceChildren(fragment);
+
+    const tip = document.createElementNS(SVG_NS, 'circle');
+    tip.classList.add('sketch-journey-tip');
+    tip.setAttribute('r', '2.4');
+    tip.setAttribute('aria-hidden', 'true');
+    svg.appendChild(tip);
+    journeyTip = tip;
 
     const weights = connections.map(({ main }) => {
       try {
@@ -4883,27 +4935,44 @@ const createSketchJourney = (scope, options = {}) => {
     segments = connections.map((connection, index) => {
       const start = accumulated / totalWeight;
       accumulated += weights[index];
-      return { ...connection, start, end: accumulated / totalWeight };
+      return {
+        ...connection,
+        index,
+        start,
+        end: accumulated / totalWeight,
+        length: weights[index],
+        state: 'idle',
+        revealed: false,
+        startedAt: 0,
+        duration: 900
+      };
     });
-
-    const scrollY = window.scrollY || window.pageYOffset || 0;
-    const top = Math.min(...points.map((point) => point.top));
-    const bottom = Math.max(...points.map((point) => point.bottom));
-    journeyTop = containerRect.top + scrollY + top;
-    journeyBottom = containerRect.top + scrollY + bottom;
 
     hoveredIndex = -1;
     prepareCards();
-    hasUpdated = false;
-    lastProgress = -1;
-    window.requestAnimationFrame(() => container?.classList.remove('journey-measuring'));
-    scheduleUpdate();
+    segments.forEach((segment) => {
+      const index = segment.index + 1;
+      const target = cards[index];
+      if (target && revealedIds.has(cardId(target, index))) {
+        segment.state = 'done';
+        segment.revealed = true;
+        segment.main.style.strokeDashoffset = '0';
+        if (segment.texture) segment.texture.style.strokeDashoffset = '0';
+      }
+    });
 
-    if (fallbackTimer) window.clearTimeout(fallbackTimer);
-    fallbackTimer = window.setTimeout(() => {
-      fallbackTimer = 0;
-      if (!hasUpdated) revealAll();
-    }, 2500);
+    window.requestAnimationFrame(() => container?.classList.remove('journey-measuring'));
+
+    if (reducedMotion) {
+      revealAll();
+    } else {
+      bindCardObservers();
+      if (kickTimer) window.clearTimeout(kickTimer);
+      kickTimer = window.setTimeout(() => {
+        kickTimer = 0;
+        if (!destroyed) kickVisibleSegments();
+      }, 320);
+    }
     } catch (error) {
       revealAll();
       container?.classList.remove("journey-measuring");
@@ -4925,15 +4994,16 @@ const createSketchJourney = (scope, options = {}) => {
       window.cancelAnimationFrame(frame);
       frame = 0;
     }
-    if (updateFrame) {
-      window.cancelAnimationFrame(updateFrame);
-      updateFrame = 0;
+    if (animFrame) {
+      window.cancelAnimationFrame(animFrame);
+      animFrame = 0;
     }
-    if (fallbackTimer) {
-      window.clearTimeout(fallbackTimer);
-      fallbackTimer = 0;
+    if (kickTimer) {
+      window.clearTimeout(kickTimer);
+      kickTimer = 0;
     }
-    revealAll();
+    cardObserver?.disconnect();
+    cardObserver = null;
     sound?.destroy();
     sound = null;
     resizeObserver?.disconnect();
@@ -4958,16 +5028,13 @@ const createSketchJourney = (scope, options = {}) => {
 
     container = null;
     svg = null;
+    journeyTip = null;
     cards = [];
     segments = [];
     revealedIds = new Set();
     signature = '';
     hoveredIndex = -1;
     inView = false;
-    journeyTop = 0;
-    journeyBottom = 0;
-    lastProgress = -1;
-    hasUpdated = false;
   };
 
   const bindHover = (signal) => {
@@ -5003,13 +5070,10 @@ const createSketchJourney = (scope, options = {}) => {
     listeners = new AbortController();
     container.addEventListener('load', scheduleDraw, { capture: true, signal: listeners.signal });
     window.addEventListener('resize', scheduleDraw, { passive: true, signal: listeners.signal });
-    window.addEventListener('scroll', scheduleUpdate, { passive: true, signal: listeners.signal });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         sound?.stopScratch();
         sound?.setVisible(false);
-      } else {
-        scheduleUpdate();
       }
     }, { signal: listeners.signal });
 
@@ -5032,7 +5096,7 @@ const createSketchJourney = (scope, options = {}) => {
         inView = Boolean(entry && entry.isIntersecting);
         if (inView) container?.classList.add('is-visible');
         sound?.setVisible(inView);
-        scheduleUpdate();
+        if (inView) kickVisibleSegments();
       }, { threshold: 0.04, rootMargin: '0px 0px -8% 0px' });
       intersectionObserver.observe(container);
     } else {
@@ -5357,6 +5421,54 @@ const initExplorePage = () => {
     });
   }, { signal: pageSignal });
 
+  const exploreCounters = [...explorePage.querySelectorAll('[data-count-up]')];
+  if (exploreCounters.length && !exploreReducedMotion.matches && 'IntersectionObserver' in window) {
+    const countersToWatch = [];
+    exploreCounters.forEach((node) => {
+      const target = Number(node.dataset.countUp);
+      if (!Number.isFinite(target) || target <= 0) return;
+      node.dataset.countUpFinal = node.textContent.trim();
+      node.textContent = '0';
+      countersToWatch.push(node);
+    });
+
+    if (countersToWatch.length) {
+      const counterObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          const node = entry.target;
+          const target = Number(node.dataset.countUp) || 0;
+          const finalText = node.dataset.countUpFinal || String(target);
+          const startedAt = window.performance.now();
+          const duration = 900;
+          const tick = (now) => {
+            if (!node.isConnected) return;
+            const progress = Math.min(1, (now - startedAt) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            node.textContent = String(Math.round(target * eased));
+            if (progress < 1) window.requestAnimationFrame(tick);
+            else node.textContent = finalText;
+          };
+          window.requestAnimationFrame(tick);
+        });
+      }, { threshold: 0.5 });
+      registerPageCleanup(() => counterObserver.disconnect());
+      countersToWatch.forEach((node) => counterObserver.observe(node));
+    }
+  }
+
+  const exploreRandomLink = explorePage.querySelector('[data-explore-random]');
+  exploreRandomLink?.addEventListener('click', (event) => {
+    const picks = [...explorePage.querySelectorAll('[data-explore-card] .studio-explore-card-image')]
+      .map((link) => link.getAttribute('href'))
+      .filter(Boolean);
+    if (!picks.length) return;
+    event.preventDefault();
+    const pick = picks[Math.floor(Math.random() * picks.length)];
+    window.location.assign(pick);
+  }, { signal: pageSignal });
+
   bindExploreMedia();
   syncExploreControls();
   journey.sync();
@@ -5406,6 +5518,73 @@ const initHomePage = () => {
   } else {
     motionTargets.forEach((target) => target.classList.remove('motion-pending'));
   }
+
+  const homeCounters = [...homePage.querySelectorAll('[data-count-up]')];
+  if (homeCounters.length && !homeReducedMotion.matches && 'IntersectionObserver' in window) {
+    const countersToWatch = [];
+    homeCounters.forEach((node) => {
+      const target = Number(node.dataset.countUp);
+      if (!Number.isFinite(target) || target <= 0) return;
+      node.dataset.countUpFinal = node.textContent.trim();
+      node.textContent = '0';
+      countersToWatch.push(node);
+    });
+
+    if (countersToWatch.length) {
+      const counterObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          const node = entry.target;
+          const target = Number(node.dataset.countUp) || 0;
+          const finalText = node.dataset.countUpFinal || String(target);
+          const startedAt = window.performance.now();
+          const duration = 900;
+          const tick = (now) => {
+            if (!node.isConnected) return;
+            const progress = Math.min(1, (now - startedAt) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            node.textContent = String(Math.round(target * eased));
+            if (progress < 1) window.requestAnimationFrame(tick);
+            else node.textContent = finalText;
+          };
+          window.requestAnimationFrame(tick);
+        });
+      }, { threshold: 0.5 });
+      registerPageCleanup(() => counterObserver.disconnect());
+      countersToWatch.forEach((node) => counterObserver.observe(node));
+    }
+  }
+
+  const homeGallery = homePage.querySelector('.nb-art-grid');
+  const homeCards = homeGallery ? [...homeGallery.querySelectorAll('[data-nb-artwork]')] : [];
+  if (homeGallery && homeCards.length && !homeReducedMotion.matches && 'IntersectionObserver' in window) {
+    homeGallery.classList.add('nb-cards-anim');
+    homeCards.forEach((card, index) => {
+      card.style.setProperty('--nb-reveal-delay', `${(index % 8) * 55}ms`);
+    });
+
+    const cardObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -3% 0px' });
+    registerPageCleanup(() => cardObserver.disconnect());
+    homeCards.forEach((card) => cardObserver.observe(card));
+  }
+
+  const randomPageButton = homePage.querySelector('[data-random-page]');
+  randomPageButton?.addEventListener('click', (event) => {
+    const picks = [...homePage.querySelectorAll('[data-nb-artwork] .nb-art-link')]
+      .map((link) => link.getAttribute('href'))
+      .filter(Boolean);
+    if (!picks.length) return;
+    event.preventDefault();
+    const pick = picks[Math.floor(Math.random() * picks.length)];
+    window.location.assign(pick);
+  });
 
   homePage.querySelectorAll('a[href^="#"]').forEach((link) => {
     const hash = link.getAttribute('href');

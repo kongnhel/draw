@@ -1701,3 +1701,663 @@ html[lang='km'] .nb-hand-note {
     transform: none;
   }
 }
+
+/* ==========================================================================
+   Lively upgrade — animated ink, archive snaps, tape marquee
+   ========================================================================== */
+
+.nb-intro h1 em {
+  position: relative;
+}
+
+.nb-h1-stroke {
+  position: absolute;
+  right: -3%;
+  bottom: -0.11em;
+  left: -1%;
+  width: 104%;
+  height: 0.15em;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.nb-h1-stroke path {
+  fill: none;
+  stroke: var(--nb-rust);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.6;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.5;
+  animation: nb-h1-draw 1.2s 0.45s cubic-bezier(0.32, 0.2, 0.25, 1) forwards;
+}
+
+@keyframes nb-h1-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.nb-hero-side {
+  display: grid;
+  align-content: end;
+  gap: clamp(16px, 2vw, 24px);
+  min-width: 0;
+}
+
+.nb-hero-side .nb-ledger {
+  align-self: auto;
+  padding-top: 0;
+}
+
+.nb-hero-stack {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  padding-top: 8px;
+  row-gap: 9px;
+}
+
+.nb-hero-stack .nb-ledger-stamp {
+  top: -20px;
+  right: -2px;
+  bottom: auto;
+}
+
+.nb-hero-snap {
+  position: relative;
+  flex: 0 0 auto;
+  width: clamp(62px, 5.4vw, 84px);
+  padding: 3px 3px 8px;
+  border: 1px solid rgba(79, 63, 42, 0.3);
+  border-radius: 1px;
+  background: #fdfaf3;
+  box-shadow: 2px 4px 0 rgba(92, 71, 45, 0.08), 0 10px 18px rgba(73, 55, 34, 0.16);
+  transform: rotate(var(--nb-snap-tilt, 0deg));
+  transition: transform 240ms cubic-bezier(0.2, 0.75, 0.25, 1), box-shadow 240ms ease;
+}
+
+.nb-hero-snap::before {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 30px;
+  height: 10px;
+  background: rgba(205, 180, 133, 0.66);
+  box-shadow: 0 1px 2px rgba(72, 54, 32, 0.16);
+  content: "";
+  transform: translateX(-50%) rotate(-4deg);
+}
+
+.nb-hero-snap:nth-child(1) {
+  --nb-snap-tilt: -5deg;
+  z-index: 1;
+}
+
+.nb-hero-snap:nth-child(2) {
+  --nb-snap-tilt: 2.5deg;
+  z-index: 2;
+  margin-left: -8px;
+}
+
+.nb-hero-snap:nth-child(3) {
+  --nb-snap-tilt: 7deg;
+  z-index: 3;
+  margin-left: -8px;
+}
+
+.nb-hero-snap:nth-child(even)::before {
+  transform: translateX(-50%) rotate(3deg);
+}
+
+.nb-hero-snap img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: #fffdf8;
+  filter: saturate(0.95);
+}
+
+.nb-hero-snap:hover,
+.nb-hero-snap:focus-visible {
+  z-index: 5;
+  transform: rotate(0deg) translateY(-4px);
+  box-shadow: 3px 7px 0 rgba(92, 71, 45, 0.1), 0 16px 26px rgba(73, 55, 34, 0.22);
+}
+
+.nb-hero-stack-note {
+  flex-basis: 100%;
+  color: var(--nb-muted);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-size: 1rem;
+  line-height: 1;
+  transform: rotate(-0.6deg);
+}
+
+.nb-hero-stack-note span {
+  color: var(--nb-rust);
+}
+
+.nb-random-link {
+  gap: 7px;
+  border-bottom-style: dashed;
+}
+
+.nb-random-link svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--nb-rust);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+  transition: transform 220ms ease;
+}
+
+.nb-random-link:hover svg {
+  transform: rotate(-14deg) scale(1.08);
+}
+
+.nb-ledger-stamp {
+  transform-origin: 55% 45%;
+  animation: nb-stamp-wiggle 9s ease-in-out infinite;
+}
+
+@keyframes nb-stamp-wiggle {
+  0%,
+  100% {
+    transform: rotate(9deg);
+  }
+
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+.nb-art-fresh {
+  position: absolute;
+  z-index: 4;
+  top: 10px;
+  right: 10px;
+  padding: 2px 7px;
+  border: 1px solid rgba(173, 91, 67, 0.42);
+  background: rgba(247, 241, 228, 0.93);
+  color: var(--nb-rust);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.1;
+  box-shadow: 1px 2px 0 rgba(92, 71, 45, 0.1);
+  transform: rotate(4deg);
+  pointer-events: none;
+}
+
+.nb-art-fresh span {
+  font-size: 0.8em;
+}
+
+/* Index cards rise into place, then keep their hand-tilt hover. */
+.nb-cards-anim .nb-art {
+  opacity: 0;
+  translate: 0 22px;
+  transition:
+    opacity 640ms ease,
+    translate 640ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    transform 260ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    filter 260ms ease;
+}
+
+.nb-cards-anim .nb-art.is-visible {
+  opacity: 1;
+  translate: 0 0;
+  transition-delay: var(--nb-reveal-delay, 0ms), var(--nb-reveal-delay, 0ms), 0ms, 0ms;
+}
+
+/* Washi-tape marquee ------------------------------------------------------- */
+
+.nb-marquee {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  margin-top: clamp(36px, 4.6vw, 58px);
+  padding: 9px 0;
+  border-top: 1px dashed var(--nb-line);
+  border-bottom: 1px dashed var(--nb-line);
+  background: linear-gradient(
+    90deg,
+    rgba(205, 180, 133, 0.13),
+    rgba(205, 180, 133, 0.3) 14%,
+    rgba(205, 180, 133, 0.15) 50%,
+    rgba(205, 180, 133, 0.3) 86%,
+    rgba(205, 180, 133, 0.13)
+  );
+  transform: rotate(-0.22deg);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+.nb-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: nb-marquee-scroll 34s linear infinite;
+}
+
+.nb-marquee:hover .nb-marquee-track {
+  animation-play-state: paused;
+}
+
+.nb-marquee-group {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding-right: 22px;
+}
+
+.nb-marquee-group span {
+  color: var(--nb-muted);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-size: 1.28rem;
+  white-space: nowrap;
+}
+
+.nb-marquee-group i {
+  color: var(--nb-rust);
+  font-family: Georgia, serif;
+  font-size: 0.78rem;
+  font-style: normal;
+}
+
+@keyframes nb-marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.nb-marquee + .nb-artist-note,
+.nb-marquee + .nb-cta {
+  margin-top: clamp(24px, 3vw, 40px);
+}
+
+/* CTA keepsake photo ------------------------------------------------------- */
+
+.nb-cta-snap {
+  position: absolute;
+  top: 42%;
+  right: clamp(4px, 3vw, 40px);
+  width: clamp(140px, 13vw, 186px);
+  padding: 5px 5px 8px;
+  border: 1px solid rgba(79, 63, 42, 0.3);
+  background: #fdfaf3;
+  box-shadow: 3px 5px 0 rgba(92, 71, 45, 0.08), 0 16px 30px rgba(73, 55, 34, 0.2);
+  text-decoration: none;
+  translate: 0 -50%;
+  animation: nb-cta-float 7s ease-in-out infinite;
+}
+
+.nb-cta-snap::before {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 44px;
+  height: 13px;
+  background: rgba(205, 180, 133, 0.66);
+  box-shadow: 0 1px 2px rgba(72, 54, 32, 0.16);
+  content: "";
+  transform: translateX(-50%) rotate(-3deg);
+}
+
+.nb-cta-snap-photo {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  background: #fffdf8;
+}
+
+.nb-cta-snap-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 320ms ease;
+}
+
+.nb-cta-snap:hover .nb-cta-snap-photo img {
+  transform: scale(1.03);
+}
+
+.nb-cta-snap-note {
+  display: block;
+  padding-top: 6px;
+  color: var(--nb-muted);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-size: 0.95rem;
+  line-height: 1.05;
+  text-align: center;
+}
+
+.nb-cta-snap-note em {
+  color: var(--nb-rust);
+  font-style: normal;
+}
+
+@keyframes nb-cta-float {
+  0%,
+  100% {
+    transform: rotate(3.2deg) translateY(0);
+  }
+
+  50% {
+    transform: rotate(1.6deg) translateY(-6px);
+  }
+}
+
+@media (max-width: 1120px) {
+  .nb-cta-snap {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .nb-hero-side {
+    gap: 18px;
+  }
+
+  .nb-hero-stack {
+    max-width: 460px;
+  }
+
+  .nb-hero-snap {
+    width: clamp(84px, 16vw, 118px);
+  }
+
+  .nb-hero-snap:nth-child(2),
+  .nb-hero-snap:nth-child(3) {
+    margin-left: -10px;
+  }
+
+  .nb-marquee {
+    margin-top: 34px;
+  }
+}
+
+@media (max-width: 760px) {
+  .nb-hero-side {
+    gap: 14px;
+  }
+
+  .nb-hero-stack {
+    max-width: none;
+  }
+
+  .nb-hero-snap {
+    width: clamp(74px, 22vw, 104px);
+  }
+
+  .nb-hero-stack-note {
+    font-size: 0.92rem;
+  }
+
+  .nb-h1-stroke {
+    bottom: -0.14em;
+  }
+
+  .nb-art-fresh {
+    top: 7px;
+    right: 7px;
+    font-size: 0.78rem;
+  }
+
+  .nb-marquee {
+    margin-top: 28px;
+    padding: 7px 0;
+    transform: rotate(-0.4deg);
+  }
+
+  .nb-marquee-group {
+    gap: 16px;
+    padding-right: 16px;
+  }
+
+  .nb-marquee-group span {
+    font-size: 1.08rem;
+  }
+
+  .nb-marquee-group i {
+    font-size: 0.66rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-h1-stroke path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  .nb-ledger-stamp,
+  .nb-cta-snap,
+  .nb-marquee-track {
+    animation: none;
+  }
+
+  .nb-cards-anim .nb-art,
+  .nb-cards-anim .nb-art.is-visible {
+    opacity: 1;
+    translate: none;
+    transition: none;
+  }
+}
+
+/* Listed by artist ---------------------------------------------------------- */
+
+.nb-artists {
+  position: relative;
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: clamp(24px, 3vw, 38px);
+  border-top: 1px dashed var(--nb-line);
+  scroll-margin-top: 96px;
+}
+
+.nb-artists-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 33ch);
+  align-items: end;
+  gap: clamp(20px, 4vw, 48px);
+  margin-bottom: clamp(20px, 2.6vw, 30px);
+}
+
+.nb-artists-head h2 {
+  margin: 12px 0 0;
+  color: var(--nb-ink);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+.nb-artists-head h2 em {
+  color: var(--nb-rust);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.nb-artists-head p {
+  max-width: 37ch;
+  margin: 0 0 3px;
+  color: var(--nb-muted);
+  font-size: 0.84rem;
+  line-height: 1.7;
+}
+
+.nb-artist-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 18px);
+}
+
+.nb-artist-card {
+  --nb-artist-tilt: -0.3deg;
+  position: relative;
+  display: grid;
+  gap: 9px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--nb-line);
+  border-radius: 2px 6px 3px 5px;
+  background: rgba(255, 251, 242, 0.44);
+  box-shadow: 3px 4px 0 rgba(93, 71, 43, 0.05);
+  text-decoration: none;
+  transform: rotate(var(--nb-artist-tilt));
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease, background 220ms ease;
+}
+
+.nb-artist-card:nth-child(2n) {
+  --nb-artist-tilt: 0.35deg;
+}
+
+.nb-artist-card:nth-child(4n + 3) {
+  --nb-artist-tilt: -0.5deg;
+}
+
+.nb-artist-card:hover,
+.nb-artist-card:focus-visible {
+  background: rgba(255, 251, 242, 0.88);
+  box-shadow: 5px 7px 0 rgba(93, 71, 43, 0.08);
+  transform: rotate(0) translateY(-4px);
+}
+
+.nb-artist-card-index {
+  color: var(--nb-brass);
+  font-size: 0.55rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.nb-artist-card-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.nb-artist-card-avatar {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border: 1px solid var(--nb-line);
+  border-radius: 50%;
+  background: #fffdf8;
+  object-fit: cover;
+}
+
+.nb-artist-card-id strong {
+  display: block;
+  overflow: hidden;
+  color: var(--nb-ink);
+  font-family: 'Caveat', 'Kantumruy Pro', cursive;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nb-artist-card-id em {
+  display: block;
+  margin-top: 1px;
+  color: var(--nb-muted);
+  font-size: 0.58rem;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.nb-artist-card-strip {
+  display: flex;
+  gap: 5px;
+}
+
+.nb-artist-card-strip img {
+  width: calc((100% - 10px) / 3);
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--nb-line-soft);
+  background: #fffdf8;
+  object-fit: cover;
+  transform: rotate(var(--strip-tilt, 0deg));
+  transition: transform 220ms ease;
+}
+
+.nb-artist-card-strip img:nth-child(2) {
+  --strip-tilt: 1.2deg;
+}
+
+.nb-artist-card-strip img:nth-child(3) {
+  --strip-tilt: -1.4deg;
+}
+
+.nb-artist-card:hover .nb-artist-card-strip img {
+  transform: rotate(0);
+}
+
+.nb-artist-card-arrow {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  color: var(--nb-rust);
+  font-size: 0.9rem;
+  opacity: 0.55;
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.nb-artist-card:hover .nb-artist-card-arrow {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 1120px) {
+  .nb-artist-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .nb-artists-head {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .nb-artists-head p {
+    max-width: 56ch;
+  }
+
+  .nb-artist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .nb-artist-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nb-artist-card {
+    transform: none;
+  }
+
+  .nb-artist-card-strip img {
+    aspect-ratio: 16 / 10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-artist-card,
+  .nb-artist-card-strip img,
+  .nb-artist-card-arrow {
+    transition: none;
+  }
+}

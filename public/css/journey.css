@@ -1,12 +1,12 @@
 .studio-explore-page {
-  --journey-pencil: rgba(80, 55, 34, 0.68);
-  --journey-pencil-soft: rgba(112, 84, 59, 0.16);
+  --journey-pencil: rgba(72, 60, 46, 0.6);
+  --journey-pencil-soft: rgba(112, 84, 59, 0.14);
   --journey-shadow: rgba(58, 42, 27, 0.14);
 }
 
 :root[data-theme='dark'] .studio-explore-page {
-  --journey-pencil: rgba(240, 226, 200, 0.56);
-  --journey-pencil-soft: rgba(232, 216, 188, 0.12);
+  --journey-pencil: rgba(233, 223, 206, 0.5);
+  --journey-pencil-soft: rgba(232, 216, 188, 0.1);
   --journey-shadow: rgba(0, 0, 0, 0.34);
 }
 
@@ -15,8 +15,8 @@
   display: grid;
   grid-template-columns: repeat(var(--journey-cols, 3), minmax(0, 1fr));
   columns: auto;
-  column-gap: clamp(44px, 6.4vw, 92px);
-  row-gap: clamp(86px, 9.5vw, 132px);
+  column-gap: clamp(30px, 4.2vw, 62px);
+  row-gap: clamp(54px, 6vw, 84px);
   align-items: start;
   isolation: isolate;
   padding: clamp(10px, 1.8vw, 22px) 0 clamp(18px, 2.6vw, 32px);
@@ -90,10 +90,10 @@
 }
 
 .sketch-journey-path {
-  --journey-path-opacity: 0.86;
+  --journey-path-opacity: 0.52;
   fill: none;
   stroke: var(--journey-pencil);
-  stroke-width: 1.8;
+  stroke-width: var(--journey-width, 1.8px);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1;
@@ -102,14 +102,42 @@
   transition: stroke-width 0.22s ease, opacity 0.22s ease;
 }
 
+.sketch-journey-path--texture {
+  stroke-linecap: butt;
+  transition: none;
+}
+
 .sketch-journey-path--ghost {
-  --journey-path-opacity: 0.3;
-  stroke-width: 0.85;
+  --journey-path-opacity: 0.26;
+  stroke-width: 0.9;
+  stroke-dasharray: 0.013 0.019;
+  stroke-dashoffset: 0;
+}
+
+.sketch-journey-path--ghost.is-hovered {
+  stroke-width: 1.3;
+  opacity: 0.42;
+}
+
+.sketch-journey-tip {
+  fill: var(--journey-pencil);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.sketch-journey-tip.is-active {
+  opacity: 0.85;
 }
 
 .sketch-journey-path.is-hovered {
-  stroke-width: 2.8;
-  opacity: 0.98;
+  stroke-width: calc(var(--journey-width, 1.8px) + 0.9px);
+  opacity: 0.85;
+}
+
+.sketch-journey-path--texture.is-hovered {
+  stroke-width: var(--journey-width, 0.9px);
+  opacity: 0.3;
 }
 
 @keyframes journey-line-draw {

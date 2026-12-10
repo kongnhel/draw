@@ -11,6 +11,28 @@
     medium: artwork.category_name || 'Original artwork',
     year: artwork.created_at ? new Date(artwork.created_at).getFullYear() : ''
   }));
+  const pickRandomArtworks = (list, count) => {
+    const pool = [...(list || [])];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, count);
+  };
+  const archiveSnaps = notebookArtworks.length ? pickRandomArtworks(notebookArtworks, 3) : [];
+  const randomArtwork = notebookArtworks.length
+    ? notebookArtworks[Math.floor(Math.random() * notebookArtworks.length)]
+    : null;
+  const latestArtwork = notebookArtworks[0] || null;
+  const marqueeWords = ['Drawn by hand', 'Kept with care', 'Shared by the community', 'New pages every week', 'Every line starts somewhere'];
+  const artistThumbs = new Map();
+  notebookArtworks.forEach((artwork) => {
+    const key = artwork.username;
+    if (!key) return;
+    if (!artistThumbs.has(key)) artistThumbs.set(key, []);
+    const list = artistThumbs.get(key);
+    if (list.length < 3) list.push(artwork);
+  });
 %>
 
 <div class="nb-home" data-sketch-home>
@@ -42,30 +64,53 @@
           <div class="nb-intro">
             <div class="nb-intro-copy">
               <span class="nb-kicker">Made by hand <span>·</span> kept by the community</span>
-              <h1 id="nb-title">A living <em>sketchbook.</em></h1>
+              <h1 id="nb-title">A living <em>sketchbook.<svg class="nb-h1-stroke" viewBox="0 0 220 16" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 11c34-6 72-8 108-6 34 2 70 5 104 2M18 14c40-4 82-4 124-1" /></svg></em></h1>
               <p class="nb-lede">Original drawings, paintings, and visual stories, placed page by page by the people who make them. Every line begins with a story, and every page is still being written.</p>
               <div class="nb-actions">
                 <a href="/explore?sort=latest" class="nb-btn nb-btn--ink">Explore the pages <span aria-hidden="true">↗</span></a>
                 <a href="<%= isAuthenticated ? '/upload' : '/register' %>" class="nb-btn nb-btn--paper">Add your drawing <span aria-hidden="true">+</span></a>
+                <a href="<%= randomArtwork ? `/art/${randomArtwork.id}` : '/explore?sort=latest' %>" class="nb-link nb-random-link" data-random-page>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7h3.6l4.4 10h3.1M3.5 17h3.4l3.4-8" /><path d="m14.8 4.6 3 .1-.9 2.9M14.6 19.4l3-.1-.9-2.9" /><path d="M9.2 8.6l1.4 2.6" /></svg>
+                  Open a random page
+                </a>
               </div>
               <p class="nb-hand-note"><span aria-hidden="true">✦</span> Turn the page gently. Someone left a little of themselves here.</p>
             </div>
 
-            <dl class="nb-ledger" aria-label="Sketchbook statistics">
-              <div>
-                <dt>Pages</dt>
-                <dd><%= homeTotalWorks %></dd>
-              </div>
-              <div>
-                <dt>Artists</dt>
-                <dd><%= homeArtistCount %></dd>
-              </div>
-              <div>
-                <dt>Mediums</dt>
-                <dd><%= liveCategoryCount %></dd>
-              </div>
-              <span class="nb-ledger-stamp" aria-hidden="true">open<br>book</span>
-            </dl>
+            <div class="nb-hero-side">
+              <dl class="nb-ledger" aria-label="Sketchbook statistics">
+                <div>
+                  <dt>Pages</dt>
+                  <dd data-count-up="<%= homeTotalWorks %>"><%= homeTotalWorks %></dd>
+                </div>
+                <div>
+                  <dt>Artists</dt>
+                  <dd data-count-up="<%= homeArtistCount %>"><%= homeArtistCount %></dd>
+                </div>
+                <div>
+                  <dt>Mediums</dt>
+                  <dd data-count-up="<%= liveCategoryCount %>"><%= liveCategoryCount %></dd>
+                </div>
+              </dl>
+
+              <% if (archiveSnaps.length) { %>
+                <div class="nb-hero-stack" aria-label="Pages picked at random from the archive">
+                  <span class="nb-ledger-stamp" aria-hidden="true">open<br>book</span>
+                  <% archiveSnaps.forEach((artwork) => { %>
+                    <a class="nb-hero-snap" href="/art/<%= artwork.id %>" aria-label="Open <%= artwork.title %> by <%= artwork.display_name || artwork.username %>">
+                      <img
+                        src="<%= imageTools.cardSrc(artwork, 480) %>"
+                        alt="<%= artwork.title %>"
+                        loading="lazy"
+                        decoding="async"
+                        data-i18n-skip
+                      />
+                    </a>
+                  <% }) %>
+                  <span class="nb-hero-stack-note">from the archive <span aria-hidden="true">✎</span></span>
+                </div>
+              <% } %>
+            </div>
           </div>
 
           <nav class="nb-tabs" aria-label="Browse artwork by medium">
@@ -115,6 +160,19 @@
           <% } %>
         </section>
 
+        <div class="nb-marquee" aria-hidden="true">
+          <div class="nb-marquee-track">
+            <% [0, 1].forEach((copy) => { %>
+              <div class="nb-marquee-group">
+                <% marqueeWords.forEach((word) => { %>
+                  <span><%= word %></span>
+                  <i>✦</i>
+                <% }) %>
+              </div>
+            <% }) %>
+          </div>
+        </div>
+
         <% if (artistSpotlight) { %>
           <aside class="nb-artist-note" aria-labelledby="nb-artist-title">
             <span class="nb-artist-tape" aria-hidden="true"></span>
@@ -128,14 +186,50 @@
               <a href="/profile/<%= artistSpotlight.username %>" class="nb-link">Visit the artist's studio <span aria-hidden="true">↗</span></a>
             </div>
             <div class="nb-artist-stat" aria-label="<%= artistSpotlight.art_count || 0 %> works in the collection">
-              <strong><%= artistSpotlight.art_count || 0 %></strong>
+              <strong data-count-up="<%= artistSpotlight.art_count || 0 %>"><%= artistSpotlight.art_count || 0 %></strong>
               <span><%= Number(artistSpotlight.art_count) === 1 ? 'page' : 'pages' %> in this book</span>
             </div>
           </aside>
         <% } %>
 
+        <% if (typeof homeArtists !== 'undefined' && homeArtists.length > 1) { %>
+          <section class="nb-artists" id="nb-artists" aria-labelledby="nb-artists-title">
+            <div class="nb-artists-head">
+              <div>
+                <span class="nb-kicker">03 <span>/</span> Listed by artist</span>
+                <h2 id="nb-artists-title">The hands in <em>this book.</em></h2>
+              </div>
+              <p>Every page has a maker. Step into a studio and follow their line.</p>
+            </div>
+
+            <div class="nb-artist-grid">
+              <% homeArtists.forEach((artist, artistIndex) => { %>
+                <% const thumbs = artistThumbs.get(artist.username) || []; %>
+                <a class="nb-artist-card" href="/profile/<%= artist.username %>">
+                  <span class="nb-artist-card-index">No. <%= String(artistIndex + 1).padStart(2, '0') %></span>
+                  <span class="nb-artist-card-id">
+                    <img class="nb-artist-card-avatar" src="<%= artist.avatar || '/images/default-avatar.svg' %>" data-fallback-src="/images/default-avatar.svg" alt="" loading="lazy" decoding="async" data-i18n-skip />
+                    <span>
+                      <strong data-i18n-skip><%= artist.display_name || artist.username %></strong>
+                      <em><%= Number(artist.art_count) %> <%= Number(artist.art_count) === 1 ? 'page' : 'pages' %></em>
+                    </span>
+                  </span>
+                  <% if (thumbs.length) { %>
+                    <span class="nb-artist-card-strip" aria-hidden="true">
+                      <% thumbs.forEach((work) => { %>
+                        <img src="<%= imageTools.cardSrc(work, 320) %>" alt="" loading="lazy" decoding="async" />
+                      <% }) %>
+                    </span>
+                  <% } %>
+                  <span class="nb-artist-card-arrow" aria-hidden="true">↗</span>
+                </a>
+              <% }) %>
+            </div>
+          </section>
+        <% } %>
+
         <section class="nb-cta" aria-labelledby="nb-cta-title">
-          <span class="nb-kicker">03 <span>/</span> Keep the pencil moving</span>
+          <span class="nb-kicker">04 <span>/</span> Keep the pencil moving</span>
           <h2 id="nb-cta-title">Your next page<br>is <em>waiting.</em></h2>
           <p>Share a sketch, a study, or the line you cannot stop thinking about. Someone out there is looking for exactly what you make.</p>
           <div class="nb-actions">
@@ -148,6 +242,14 @@
             <circle cx="153" cy="31" r="19" />
             <path d="M143 19c6 2 10 6 12 12" />
           </svg>
+          <% if (latestArtwork) { %>
+            <a class="nb-cta-snap" href="/art/<%= latestArtwork.id %>" aria-label="Open the latest page: <%= latestArtwork.title %>">
+              <span class="nb-cta-snap-photo">
+                <img src="<%= imageTools.cardSrc(latestArtwork, 480) %>" alt="<%= latestArtwork.title %>" loading="lazy" decoding="async" data-i18n-skip />
+              </span>
+              <span class="nb-cta-snap-note">the latest page — <em>yours could be here</em></span>
+            </a>
+          <% } %>
         </section>
 
         <span class="nb-page-number" aria-hidden="true">01</span>
