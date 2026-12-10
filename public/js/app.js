@@ -5474,6 +5474,139 @@ const initExplorePage = () => {
   journey.sync();
 };
 
+const initProfilePage = () => {
+  const profilePage = document.querySelector('.pf-page');
+  if (!profilePage) return;
+
+  const profileReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const counters = [...profilePage.querySelectorAll('[data-count-up]')];
+  if (!counters.length || profileReducedMotion.matches || !('IntersectionObserver' in window)) return;
+
+  const countersToWatch = [];
+  counters.forEach((node) => {
+    const target = Number(String(node.dataset.countUp).replace(/[^\d.-]/g, ''));
+    if (!Number.isFinite(target) || target <= 0) return;
+    node.dataset.countUpFinal = node.textContent.trim();
+    node.textContent = '0';
+    countersToWatch.push(node);
+  });
+
+  if (!countersToWatch.length) return;
+
+  const counterObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      observer.unobserve(entry.target);
+      const node = entry.target;
+      const target = Number(String(node.dataset.countUp).replace(/[^\d.-]/g, '')) || 0;
+      const finalText = node.dataset.countUpFinal || String(target);
+      const startedAt = window.performance.now();
+      const duration = 900;
+      const tick = (now) => {
+        if (!node.isConnected) return;
+        const progress = Math.min(1, (now - startedAt) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        node.textContent = String(Math.round(target * eased));
+        if (progress < 1) window.requestAnimationFrame(tick);
+        else node.textContent = finalText;
+      };
+      window.requestAnimationFrame(tick);
+    });
+  }, { threshold: 0.5 });
+  registerPageCleanup(() => counterObserver.disconnect());
+  countersToWatch.forEach((node) => counterObserver.observe(node));
+};
+
+const initCommunityPage = () => {
+  const communityPage = document.querySelector('[data-community-page]');
+  if (!communityPage) return;
+
+  const communityReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  const communityCounters = [...communityPage.querySelectorAll('[data-count-up]')];
+  if (communityCounters.length && !communityReducedMotion.matches && 'IntersectionObserver' in window) {
+    const countersToWatch = [];
+    communityCounters.forEach((node) => {
+      const target = Number(String(node.dataset.countUp).replace(/[^\d.-]/g, ''));
+      if (!Number.isFinite(target) || target <= 0) return;
+      node.dataset.countUpFinal = node.textContent.trim();
+      node.textContent = '0';
+      countersToWatch.push(node);
+    });
+
+    if (countersToWatch.length) {
+      const counterObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          observer.unobserve(entry.target);
+          const node = entry.target;
+          const target = Number(String(node.dataset.countUp).replace(/[^\d.-]/g, '')) || 0;
+          const finalText = node.dataset.countUpFinal || String(target);
+          const startedAt = window.performance.now();
+          const duration = 900;
+          const tick = (now) => {
+            if (!node.isConnected) return;
+            const progress = Math.min(1, (now - startedAt) / duration);
+            const eased = 1 - Math.pow(1 - progress, 3);
+            node.textContent = String(Math.round(target * eased));
+            if (progress < 1) window.requestAnimationFrame(tick);
+            else node.textContent = finalText;
+          };
+          window.requestAnimationFrame(tick);
+        });
+      }, { threshold: 0.5 });
+      registerPageCleanup(() => counterObserver.disconnect());
+      countersToWatch.forEach((node) => counterObserver.observe(node));
+    }
+  }
+
+  const feed = communityPage.querySelector('[data-community-feed]');
+  if (!feed || communityReducedMotion.matches || !('IntersectionObserver' in window)) return;
+
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-revealed');
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.06, rootMargin: '0px 0px -3% 0px' });
+  registerPageCleanup(() => revealObserver.disconnect());
+
+  feed.classList.add('community-feed--anim');
+
+  const watchPost = (post, index) => {
+    if (post.dataset.communityRevealBound === 'true') return;
+    post.dataset.communityRevealBound = 'true';
+    post.style.setProperty('--community-reveal-delay', `${(index % 4) * 60}ms`);
+    revealObserver.observe(post);
+  };
+
+  let revealIndex = 0;
+  feed.querySelectorAll('[data-community-post]').forEach((post) => {
+    watchPost(post, revealIndex);
+    revealIndex += 1;
+  });
+
+  if ('MutationObserver' in window) {
+    const feedObserver = new MutationObserver(() => {
+      feed.querySelectorAll('[data-community-post]').forEach((post) => {
+        if (post.dataset.communityRevealBound === 'true') return;
+        watchPost(post, revealIndex);
+        revealIndex += 1;
+      });
+    });
+    feedObserver.observe(feed, { childList: true });
+    registerPageCleanup(() => feedObserver.disconnect());
+  }
+
+  const safetyTimer = window.setTimeout(() => {
+    feed.querySelectorAll('[data-community-post]:not(.is-revealed)').forEach((post) => {
+      if (post.getBoundingClientRect().top < window.innerHeight) post.classList.add('is-revealed');
+    });
+  }, 1400);
+  registerPageCleanup(() => window.clearTimeout(safetyTimer));
+};
+
 const initHomePage = () => {
   const homePage = document.querySelector('[data-sketch-home]');
   if (!homePage) return;
@@ -7701,6 +7834,8 @@ const initPage = () => {
   bindComposerBehaviour();
   applyHiddenPosts();
   bindScrollReveal();
+  initCommunityPage();
+  initProfilePage();
 
   const heroArtwork = document.querySelector('[data-home-feature-image]');
   bindArtworkImageFallback(heroArtwork, heroArtwork?.closest('.home-hero-feature'));

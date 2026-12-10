@@ -70,11 +70,12 @@
     <% if (artwork.images_count > 1) { %>
       <span class="community-art-badge" aria-hidden="true"><%= artwork.images_count %> pages</span>
     <% } %>
-    <span class="social-post-art-label">
-      <strong data-i18n-skip><%= artwork.title %></strong>
-      <span>Original artwork by <a href="/profile/<%= artwork.username %>" data-i18n-skip>@<%= artwork.username %></a></span>
-    </span>
   </a>
+
+  <div class="social-post-art-label">
+    <strong><a class="social-post-art-title" href="/art/<%= artwork.id %>" data-i18n-skip><%= artwork.title %></a></strong>
+    <span>Original artwork by <a class="social-post-art-artist" href="/profile/<%= artwork.username %>" data-i18n-skip>@<%= artwork.username %></a></span>
+  </div>
 
   <div class="social-post-actions community-post-actions" role="group" aria-label="Post actions">
     <div class="community-like-wrap" data-community-reaction>

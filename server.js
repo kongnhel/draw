@@ -4252,7 +4252,7 @@ app.get('/community', async (req, res, next) => {
       ? 'shared_likes_count DESC, shared_comments_count DESC, s.created_at DESC'
       : 's.created_at DESC';
 
-    const [rows, countRows] = await Promise.all([
+    const [rows, countRows, artistCountRows] = await Promise.all([
       db.execute(
         `${COMMUNITY_SHARE_SELECT}
           WHERE ${whereClause}
@@ -4267,12 +4267,20 @@ app.get('/community', async (req, res, next) => {
            INNER JOIN users su ON su.id = s.user_id
           WHERE ${whereClause}`,
         params.slice(2)
+      ),
+      db.execute(
+        `SELECT COUNT(DISTINCT s.user_id) AS count
+           FROM artwork_shares s
+           INNER JOIN artworks a ON a.id = s.artwork_id
+           INNER JOIN users su ON su.id = s.user_id
+          WHERE ${COMMUNITY_SHARE_FILTERS}`
       )
     ]);
 
     const posts = (rows || []).map(decorateCommunityShare);
     const total = Number((countRows && countRows[0] && countRows[0].count) || 0);
     const loaded = posts.length;
+    const communityArtistCount = Number((artistCountRows && artistCountRows[0] && artistCountRows[0].count) || 0);
 
     const pagination = {
       page,
@@ -4290,7 +4298,8 @@ app.get('/community', async (req, res, next) => {
       pagination,
       sort,
       scope,
-      query
+      query,
+      communityArtistCount
     });
   } catch (err) {
     next(err);

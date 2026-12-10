@@ -10,18 +10,66 @@
 
 <div class="community-page" data-community-page>
   <header class="community-hero">
+    <svg class="community-doodle community-doodle--pencil" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="m21 88 9-31 49-49c4-4 9-4 13 0l10 10c4 4 4 9 0 13L53 80l-32 8Zm9-31 22 22m28-68 22 22" />
+      <path d="M96 74c0 9-7 16-16 16 9 0 16 7 16 16 0-9 7-16 16-16-9 0-16-7-16-16Z" />
+    </svg>
+    <svg class="community-doodle community-doodle--hatch" viewBox="0 0 90 80" aria-hidden="true">
+      <path d="M10 16h26v26H10zM20 44h26v26H20zM52 16h26v26H52z" />
+      <path d="m14 38 18-18M26 48l18-18M56 38l18-18M30 66l12-12M58 66l16-16" />
+    </svg>
+
+    <svg class="community-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="community-rough" x="-6%" y="-6%" width="112%" height="112%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.04 0.065" numOctaves="2" seed="14" result="grain" />
+          <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
+
     <span class="community-kicker">The shared sketchbook <i>/</i> community wall</span>
     <div class="community-hero-row">
-      <div>
-        <h1>Community</h1>
+      <div class="community-hero-copy">
+        <h1>
+          <span>Community</span>
+          <svg class="community-title-stroke" viewBox="0 0 260 18" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 12c44-7 94-8 142-5 37 2 73 5 110 2M28 15c60-4 120-4 180-1" /></svg>
+        </h1>
         <p>Artwork shared by artists and collectors around ArtSpace. Discover what the community is passing along.</p>
       </div>
-      <a class="community-hero-link" href="/explore">
-        Explore original artwork
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
-      </a>
+      <div class="community-hero-actions">
+        <a class="community-hero-link" href="/explore">
+          Explore original artwork
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" /></svg>
+        </a>
+      </div>
     </div>
+
+    <dl class="community-ledger" aria-label="Community statistics">
+      <div>
+        <dt>Community shares</dt>
+        <dd data-count-up="<%= pagination.total %>"><%= Number(pagination.total).toLocaleString('en-US') %></dd>
+      </div>
+      <div>
+        <dt>Sharing artists</dt>
+        <dd data-count-up="<%= typeof communityArtistCount !== 'undefined' ? communityArtistCount : 0 %>"><%= Number(typeof communityArtistCount !== 'undefined' ? communityArtistCount : 0).toLocaleString('en-US') %></dd>
+      </div>
+      <span class="community-stamp" aria-hidden="true">open<br>wall</span>
+    </dl>
   </header>
+
+  <div class="community-marquee" aria-hidden="true">
+    <div class="community-marquee-track">
+      <% [0, 1].forEach((copy) => { %>
+        <div class="community-marquee-group">
+          <% ['Passed along with care', 'One page at a time', 'Shared by the community', 'Leave a little heart', 'Every sketch finds someone'].forEach((word) => { %>
+            <span><%= word %></span>
+            <i>✦</i>
+          <% }) %>
+        </div>
+      <% }) %>
+    </div>
+  </div>
 
   <div class="community-toolbar">
     <nav class="community-scope" aria-label="Community feed scope">
